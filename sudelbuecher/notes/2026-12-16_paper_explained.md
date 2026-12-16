@@ -51,3 +51,5 @@ Written on 2026-12-16 at the owner's request, during the step 10 runs. My own su
 - **The op-amp dominates**: MOS offset gives σ = 5.1 % of the step, finite gain −1.4 %. Not even 5 % is met without offset
   cancellation.
 - Noise: 3σ = 0.2–1.1 % of a 0.13 V step, so 0.1 % is noise-limited.
+- Step 10b, with 0.1 pF across R1, R9 and R8: rppd and rhigh at 1 % and 5 % are stable from 1 kΩ to 1 MΩ. 0.1 % and long rsil
+  resistors still oscillate through their own body capacitance. The fixed 0.1 pF slows things at high R0 (5.4 µs to 1 % at 1 MΩ).

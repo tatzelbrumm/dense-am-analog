@@ -660,8 +660,79 @@ Bash: Commit and push step 10 results.]*
 
 Pushed. Now the chat log rebuild on `sudel_buecher`, and the step 10 lines in the explanation note updated to the final numbers.
 
-*[Bash: Update note, rebuild and verify chat log.]*
+*[Bash: Update note, rebuild and verify chat log.  
+Bash: Commit and push chat log and note.  
+WrapUp call.]*
+
+**Assistant:**
+
+Step 10 is finished: 189 transients, 12 600 Monte Carlo runs, noise and transient noise. Results are in `report/REPORT.md` under "Step 10", with four new plots in `report/fig/step10_*.png`.
+
+**What the study found:**
+- **Above R0 ≈ 10–30 kΩ the neuron oscillates as drawn in the paper.** It rings at about 10 MHz, for every line capacitance I tried. The cause is the feedback resistors R1, R9 and R8 working against the op-amp input capacitance. Adding 0.1 pF across each of them makes it settle again (431 ns to 1 % at 100 kΩ). The paper's Fig. 7 has no such capacitors.
+- **Below about 1 kΩ the op-amp is too weak.** The 205 µA op-amp can't drive the load and the error reaches −22 %.
+- **The op-amp limits accuracy, not the resistors.**
+  - Resistors on their own reach their target: the Monte Carlo spread (3σ) comes out at 1.05–1.15 × the target. My sizing rule (σ = target/9 per resistor) is slightly short; target/10 would pass.
+  - With the real op-amps, MOS offset gives a spread of σ = 5.1 % and finite gain adds −1.4 %. So none of the three targets is met, not even 5 %, without offset cancellation (auto-zero or chopping).
+- **Accuracy costs area.** Resistor area per neuron is 0.23–2 mm² for 0.1 %, 2 400–20 000 µm² for 1 %, and 130–770 µm² for 5 %.
+- **0.1 % is ruled out by noise alone.** Noise on h (3σ) is 0.2–1.1 % of the 0.13 V step.
+- **Transient noise needed a workaround.** ngspice includes device noise only in its small-signal noise analysis. I added explicit thermal-noise sources (4kTR) on ideal resistors, and the result agrees with the small-signal analysis within 5 %. With the PDK resistors, one run took over 7 min, so I stopped that version.
+
+The full rerun took about 45 min on 4 cores, over the 30-minute guideline in `TASK.md`. I didn't stop because you had approved the scope (100 Monte Carlo runs); it's logged.
+
+**Your two questions** (answered in more detail earlier in this turn):
+- **Paper explanation:** it's in `sudelbuecher/notes/2026-12-16_paper_explained.md` on the `sudel_buecher` branch, now updated with these step 10 results.
+- **VACASK:** it isn't installed here, and the PDK has no VACASK setup. It uses the same compiled device models as ngspice, so results should match; it might be faster. I don't know whether it can simulate device noise in transient analysis; I'd have to read its documentation.
+
+**Merging into main:** nothing blocks it; it's a fast-forward with no conflicts. Decide first about:
+- **Size:** 145 MB of raw waveforms in `sims/out/`, which the scripts regenerate in about a minute.
+- **`CLAUDE.md`:** keep or revert my edit.
+- **Licences:** the paper source is CC BY 4.0 and now has an attribution note. The 2N5088 model comes from the GPL-licensed Qucs-S library.
+
+The chat log and `LOG.md` are up to date and pushed.
+
+Shall I rerun the impedance sweep with feedback capacitors across R1, R9 and R8?
+
+## Turn 7 (2026-12-16 05:35 UTC)
+
+**User:**
+
+Rerun with Cf
+
+*[Bash: Locate places to parametrize for Cf variant.  
+Bash: Add Cf variant to step 10 script.]*
+
+**Assistant:**
+
+Cf = 0.1 pF across R1, R9 and R8, fixed for every R0. That's the value shown to work in the diagnostic. Quick test, then the full chain.
+
+*[Bash: Test one Cf configuration.  
+Bash: Run Cf variant: nominal, noise, plot.]*
+
+**Assistant:**
+
+The Cf sweep is running (189 transients plus noise, roughly 20 min). I'm writing the LOG entry meanwhile.
+
+*[Bash: Log step 10b and check progress.  
+Bash: Check Cf sweep progress.  
+Bash: Check Cf sweep progress.  
+Bash: Check Cf sweep progress.  
+Bash: Check Cf sweep progress.  
+Task notification: Background command "Run Cf variant: nominal, noise, plot" completed (exit code 0).]*
+
+**Assistant:**
+
+Done in 9 min. Writing it up.
+
+*[Bash: Report and log step 10b, commit and push.  
+Read `/home/user/dense-am-analog/report/fig/step10_settling_cf.png`.]*
+
+**Assistant:**
+
+The plot looks right. Rebuilding the chat log and updating the note.
+
+*[Bash: Update note, rebuild chat log, push sudel_buecher.]*
 
 ---
 
-*[End of the export: the last record on the live path is d438fe61-f85e-4e33-a56a-847f72430829 (2026-12-16 05:33 UTC). Later turns are not included.]*
+*[End of the export: the last record on the live path is 15f40235-9793-4838-a1ef-b961ae563b63 (2026-12-16 05:46 UTC). Later turns are not included.]*
