@@ -1,0 +1,63 @@
+step10 size rppd T=0.01
+.lib cornerRES.lib res_typ
+V1 a 0 0.01
+XR0 a 0 0 rppd w=9.17824u l=35.0545u
+XR1 a 0 0 rppd w=6.48999u l=49.6996u
+XR2 a 0 0 rppd w=5.80483u l=55.6039u
+XR3 a 0 0 rppd w=5.29906u l=60.9427u
+XR4 a 0 0 rppd w=4.10463u l=78.781u
+XR5 a 0 0 rppd w=3.747u l=86.338u
+XR6 a 0 0 rppd w=3.35142u l=96.5789u
+XR7 a 0 0 rppd w=2.90241u l=111.592u
+XR8 a 0 0 rppd w=2.36981u l=136.796u
+XR9 a 0 0 rppd w=2.05232u l=158.062u
+XR10 a 0 0 rppd w=1.83565u l=176.811u
+XR11 a 0 0 rppd w=1.67571u l=193.773u
+XR12 a 0 0 rppd w=1.298u l=250.498u
+XR13 a 0 0 rppd w=1.18491u l=274.555u
+XR14 a 0 0 rppd w=1.05981u l=307.174u
+XR15 a 0 0 rppd w=0.917824u l=355.046u
+XR16 a 0 0 rppd w=0.7494u l=435.537u
+XR17 a 0 0 rppd w=0.648999u l=503.573u
+XR18 a 0 0 rppd w=0.580483u l=563.653u
+XR19 a 0 0 rppd w=0.529906u l=618.08u
+XR20 a 0 0 rppd w=0.5u l=972.804u
+XR21 a 0 0 rppd w=0.5u l=1167.42u
+XR22 a 0 0 rppd w=0.5u l=1459.34u
+XR23 a 0 0 rppd w=0.5u l=1945.89u
+XR24 a 0 0 rppd w=0.5u l=2918.96u
+XR25 a 0 0 rppd w=0.5u l=3892.04u
+XR26 a 0 0 rppd w=0.5u l=4865.12u
+XR27 a 0 0 rppd w=0.5u l=9730.5u
+.control
+op
+echo RDC 0 $&@n.xr0.nr1[r_dc]
+echo RDC 1 $&@n.xr1.nr1[r_dc]
+echo RDC 2 $&@n.xr2.nr1[r_dc]
+echo RDC 3 $&@n.xr3.nr1[r_dc]
+echo RDC 4 $&@n.xr4.nr1[r_dc]
+echo RDC 5 $&@n.xr5.nr1[r_dc]
+echo RDC 6 $&@n.xr6.nr1[r_dc]
+echo RDC 7 $&@n.xr7.nr1[r_dc]
+echo RDC 8 $&@n.xr8.nr1[r_dc]
+echo RDC 9 $&@n.xr9.nr1[r_dc]
+echo RDC 10 $&@n.xr10.nr1[r_dc]
+echo RDC 11 $&@n.xr11.nr1[r_dc]
+echo RDC 12 $&@n.xr12.nr1[r_dc]
+echo RDC 13 $&@n.xr13.nr1[r_dc]
+echo RDC 14 $&@n.xr14.nr1[r_dc]
+echo RDC 15 $&@n.xr15.nr1[r_dc]
+echo RDC 16 $&@n.xr16.nr1[r_dc]
+echo RDC 17 $&@n.xr17.nr1[r_dc]
+echo RDC 18 $&@n.xr18.nr1[r_dc]
+echo RDC 19 $&@n.xr19.nr1[r_dc]
+echo RDC 20 $&@n.xr20.nr1[r_dc]
+echo RDC 21 $&@n.xr21.nr1[r_dc]
+echo RDC 22 $&@n.xr22.nr1[r_dc]
+echo RDC 23 $&@n.xr23.nr1[r_dc]
+echo RDC 24 $&@n.xr24.nr1[r_dc]
+echo RDC 25 $&@n.xr25.nr1[r_dc]
+echo RDC 26 $&@n.xr26.nr1[r_dc]
+echo RDC 27 $&@n.xr27.nr1[r_dc]
+.endc
+.end

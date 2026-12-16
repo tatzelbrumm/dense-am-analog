@@ -1,0 +1,63 @@
+step10 size rhigh T=0.05
+.lib cornerRES.lib res_typ
+V1 a 0 0.01
+XR0 a 0 0 rhigh w=10.4957u l=7.57082u
+XR1 a 0 0 rhigh w=7.42159u l=10.7383u
+XR2 a 0 0 rhigh w=6.63807u l=12.0119u
+XR3 a 0 0 rhigh w=6.0597u l=13.1619u
+XR4 a 0 0 rhigh w=4.69383u l=16.9931u
+XR5 a 0 0 rhigh w=4.28486u l=18.6108u
+XR6 a 0 0 rhigh w=3.83249u l=20.798u
+XR7 a 0 0 rhigh w=3.31904u l=23.9943u
+XR8 a 0 0 rhigh w=2.70998u l=29.3323u
+XR9 a 0 0 rhigh w=2.34691u l=33.8095u
+XR10 a 0 0 rhigh w=2.09914u l=37.7364u
+XR11 a 0 0 rhigh w=1.91625u l=41.2727u
+XR12 a 0 0 rhigh w=1.48432u l=52.9855u
+XR13 a 0 0 rhigh w=1.35499u l=57.9001u
+XR14 a 0 0 rhigh w=1.21194u l=64.5152u
+XR15 a 0 0 rhigh w=1.04957u l=74.1197u
+XR16 a 0 0 rhigh w=0.856971u l=89.9949u
+XR17 a 0 0 rhigh w=0.742159u l=103.148u
+XR18 a 0 0 rhigh w=0.663807u l=114.56u
+XR19 a 0 0 rhigh w=0.60597u l=124.736u
+XR20 a 0 0 rhigh w=0.5u l=169.009u
+XR21 a 0 0 rhigh w=0.5u l=202.833u
+XR22 a 0 0 rhigh w=0.5u l=253.568u
+XR23 a 0 0 rhigh w=0.5u l=338.128u
+XR24 a 0 0 rhigh w=0.5u l=507.245u
+XR25 a 0 0 rhigh w=0.5u l=676.362u
+XR26 a 0 0 rhigh w=0.5u l=845.479u
+XR27 a 0 0 rhigh w=0.5u l=1691.07u
+.control
+op
+echo RDC 0 $&@n.xr0.nr1[r_dc]
+echo RDC 1 $&@n.xr1.nr1[r_dc]
+echo RDC 2 $&@n.xr2.nr1[r_dc]
+echo RDC 3 $&@n.xr3.nr1[r_dc]
+echo RDC 4 $&@n.xr4.nr1[r_dc]
+echo RDC 5 $&@n.xr5.nr1[r_dc]
+echo RDC 6 $&@n.xr6.nr1[r_dc]
+echo RDC 7 $&@n.xr7.nr1[r_dc]
+echo RDC 8 $&@n.xr8.nr1[r_dc]
+echo RDC 9 $&@n.xr9.nr1[r_dc]
+echo RDC 10 $&@n.xr10.nr1[r_dc]
+echo RDC 11 $&@n.xr11.nr1[r_dc]
+echo RDC 12 $&@n.xr12.nr1[r_dc]
+echo RDC 13 $&@n.xr13.nr1[r_dc]
+echo RDC 14 $&@n.xr14.nr1[r_dc]
+echo RDC 15 $&@n.xr15.nr1[r_dc]
+echo RDC 16 $&@n.xr16.nr1[r_dc]
+echo RDC 17 $&@n.xr17.nr1[r_dc]
+echo RDC 18 $&@n.xr18.nr1[r_dc]
+echo RDC 19 $&@n.xr19.nr1[r_dc]
+echo RDC 20 $&@n.xr20.nr1[r_dc]
+echo RDC 21 $&@n.xr21.nr1[r_dc]
+echo RDC 22 $&@n.xr22.nr1[r_dc]
+echo RDC 23 $&@n.xr23.nr1[r_dc]
+echo RDC 24 $&@n.xr24.nr1[r_dc]
+echo RDC 25 $&@n.xr25.nr1[r_dc]
+echo RDC 26 $&@n.xr26.nr1[r_dc]
+echo RDC 27 $&@n.xr27.nr1[r_dc]
+.endc
+.end

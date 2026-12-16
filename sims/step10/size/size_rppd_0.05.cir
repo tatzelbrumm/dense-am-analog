@@ -1,0 +1,63 @@
+step10 size rppd T=0.05
+.lib cornerRES.lib res_typ
+V1 a 0 0.01
+XR0 a 0 0 rppd w=1.83565u l=6.8135u
+XR1 a 0 0 rppd w=1.298u l=9.76047u
+XR2 a 0 0 rppd w=1.16097u l=10.9504u
+XR3 a 0 0 rppd w=1.05981u l=12.0271u
+XR4 a 0 0 rppd w=0.820926u l=15.6313u
+XR5 a 0 0 rppd w=0.7494u l=17.1609u
+XR6 a 0 0 rppd w=0.670284u l=19.2366u
+XR7 a 0 0 rppd w=0.580483u l=22.285u
+XR8 a 0 0 rppd w=0.5u l=28.9198u
+XR9 a 0 0 rppd w=0.5u l=38.6505u
+XR10 a 0 0 rppd w=0.5u l=48.3813u
+XR11 a 0 0 rppd w=0.5u l=58.1123u
+XR12 a 0 0 rppd w=0.5u l=97.0351u
+XR13 a 0 0 rppd w=0.5u l=116.497u
+XR14 a 0 0 rppd w=0.5u l=145.689u
+XR15 a 0 0 rppd w=0.5u l=194.343u
+XR16 a 0 0 rppd w=0.5u l=291.65u
+XR17 a 0 0 rppd w=0.5u l=388.958u
+XR18 a 0 0 rppd w=0.5u l=486.266u
+XR19 a 0 0 rppd w=0.5u l=583.574u
+XR20 a 0 0 rppd w=0.5u l=972.804u
+XR21 a 0 0 rppd w=0.5u l=1167.42u
+XR22 a 0 0 rppd w=0.5u l=1459.34u
+XR23 a 0 0 rppd w=0.5u l=1945.89u
+XR24 a 0 0 rppd w=0.5u l=2918.96u
+XR25 a 0 0 rppd w=0.5u l=3892.04u
+XR26 a 0 0 rppd w=0.5u l=4865.12u
+XR27 a 0 0 rppd w=0.5u l=9730.5u
+.control
+op
+echo RDC 0 $&@n.xr0.nr1[r_dc]
+echo RDC 1 $&@n.xr1.nr1[r_dc]
+echo RDC 2 $&@n.xr2.nr1[r_dc]
+echo RDC 3 $&@n.xr3.nr1[r_dc]
+echo RDC 4 $&@n.xr4.nr1[r_dc]
+echo RDC 5 $&@n.xr5.nr1[r_dc]
+echo RDC 6 $&@n.xr6.nr1[r_dc]
+echo RDC 7 $&@n.xr7.nr1[r_dc]
+echo RDC 8 $&@n.xr8.nr1[r_dc]
+echo RDC 9 $&@n.xr9.nr1[r_dc]
+echo RDC 10 $&@n.xr10.nr1[r_dc]
+echo RDC 11 $&@n.xr11.nr1[r_dc]
+echo RDC 12 $&@n.xr12.nr1[r_dc]
+echo RDC 13 $&@n.xr13.nr1[r_dc]
+echo RDC 14 $&@n.xr14.nr1[r_dc]
+echo RDC 15 $&@n.xr15.nr1[r_dc]
+echo RDC 16 $&@n.xr16.nr1[r_dc]
+echo RDC 17 $&@n.xr17.nr1[r_dc]
+echo RDC 18 $&@n.xr18.nr1[r_dc]
+echo RDC 19 $&@n.xr19.nr1[r_dc]
+echo RDC 20 $&@n.xr20.nr1[r_dc]
+echo RDC 21 $&@n.xr21.nr1[r_dc]
+echo RDC 22 $&@n.xr22.nr1[r_dc]
+echo RDC 23 $&@n.xr23.nr1[r_dc]
+echo RDC 24 $&@n.xr24.nr1[r_dc]
+echo RDC 25 $&@n.xr25.nr1[r_dc]
+echo RDC 26 $&@n.xr26.nr1[r_dc]
+echo RDC 27 $&@n.xr27.nr1[r_dc]
+.endc
+.end

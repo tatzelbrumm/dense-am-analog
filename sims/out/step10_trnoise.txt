@@ -1,0 +1,8 @@
+# case(unused) R0[Ohm] sigma_h_transient[V] sigma_h_.noise(1 kHz..1/(2NT))[V]  ideal R (thermal only), ideal op-amps, C_line 200 fF
+rppd 0.01 1000 4.37405e-05 4.36918e-05
+rppd 0.01 3000 7.88991e-05 7.53299e-05
+rppd 0.01 10000 1.37159e-04 1.35385e-04
+rppd 0.01 30000 2.34319e-04 2.24755e-04
+rppd 0.01 100000 3.49451e-04 3.62031e-04
+rppd 0.01 300000 4.97647e-04 4.90647e-04
+rppd 0.01 1e+06 5.92760e-04 5.83345e-04

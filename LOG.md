@@ -502,3 +502,17 @@ First results:
   oscillation detection added.
 - Two bugs fixed before the sweep: op-amp RZ (1.5 kOhm) was being replaced by a PDK resistor (substitution regex now
   only matches R<n>_h1 and Rx_h1_<i>); `echo` of v(h_h1) had 6 digits -> `print` with numdgt=10.
+
+Step 10 results (sims/out/step10_*.txt, report/fig/step10_*.png, REPORT.md "Step 10"):
+- Nominal sweep, 189 transients: 71 settled, 118 oscillating (~10 MHz). First chain run: one case (rhigh 1 %, 30 kOhm, 200 fF)
+  hung in the 100x window (> 12 min CPU); chain stopped by hand, nominal_one changed to take all metrics from the stored decimated
+  waveform (1500 points) and to stop at 600 s ("timeout"); rerun reused the 188 stored waveforms.
+- Diagnostic `python3 step10_diag_cf.py` (rhigh 5 %, 100 kOhm, 50 fF): CMOS oscillates; single-pole model settles (338 ns to 1 %);
+  CMOS + 0.1 pF across R1, R9, R8 settles (431 ns). ASSUMPTION-free conclusion: feedback resistors against op-amp input capacitance.
+- MC (126 configurations x 100 seeds): resistor-only 3 sigma = 1.05..1.15 x target (target/9 rule slightly short);
+  CMOS op-amps: sigma 5.1 %, mean -1.4 % (-22 % at R0 = 1 kOhm).
+- .noise: 3 sigma = 0.2..1.1 % of the 0.13 V step.
+- trnoise: first version (PDK resistors) > 7 min per run, stopped by hand; replaced by ideal resistors + 4kTR trnoise sources, compared
+  with .noise of the same circuit: agreement within 5 % at R0 = 1k..1M (0.6 s per run).
+- Total simulation time about 45 min wall clock on 4 cores (nominal 2 x ~20 min, MC ~8 min); over the TASK.md 30-min guideline,
+  not stopped because the owner had approved the scope (100 MC runs). Stated here.

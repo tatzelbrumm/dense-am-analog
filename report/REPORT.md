@@ -23,6 +23,7 @@ Takes about 20 s. Needs ngspice-47, `PDK_ROOT=/foss/pdks`, `PDK=ihp-sg13g2`, pyt
 | C6 weights symmetric by construction | **confirmed** | weights extracted from each side agree to 7e-10 S; energy decreases monotonically |
 | Step 8 "tens to hundreds of ns per inference" | **holds only for GBW >= ~100 MHz**; the paper's GBW bound is ~4x optimistic | 1 % settling >= 647 ns at 10 MHz, >= 65 ns at 100 MHz |
 | Step 9 SG13G2 op-amp (46 dB, 37 MHz) in one neuron | matches the step-8 single-pole model within 5 % | 1 % settling >= 168 ns; static error -1.35 % |
+| Step 10 impedance window, PDK resistors (owner's study) | uncompensated neuron oscillates above R0 ~ 10..30 kOhm; op-amp offset (sigma 5.1 %) dominates | 0.1 % needs 0.23..2 mm^2 of resistor per neuron and is noise-limited |
 
 ## Findings worth your attention
 
@@ -41,6 +42,10 @@ Takes about 20 s. Needs ngspice-47, `PDK_ROOT=/foss/pdks`, `PDK=ihp-sg13g2`, pyt
    the normalized currents are off by up to 0.109 (absolute). At 100 uA the same transistor gives 0.997/V_T.
 7. **The single-neuron speed limit is set by imperfect self-term cancellation near GBW**, a mechanism not in the paper's Eq. (54).
    It adds about (1+S)^2/(2 pi GBW) to the time constant and sets a floor of 6.5/GBW (S = 1) to 9.9/GBW (S = 1.75) on 1 % settling.
+8. **Fig. 7 needs feedback capacitors at a realistic CMOS impedance level** (step 10). Without them, R1, R9 and R8 against the op-amp input
+   capacitance make the neuron oscillate above R0 ~ 10..30 kOhm. 0.1 pF across each restores settling at 100 kOhm.
+9. **In CMOS, op-amp offset and gain, not resistor matching, limit accuracy** (step 10): sigma 5.1 % of a 0.13 V step from MOS mismatch
+   in the step 9 op-amp. Resistor-limited accuracy needs offset cancellation (auto-zero or chopping), larger input devices, or a larger signal swing.
 
 ## Setup common to all checks
 
@@ -267,6 +272,49 @@ Assumptions:
 
 - tt corner, 27 degC, ideal bias currents, ideal supplies.
 - No layout parasitics; only C_L = 0.1 pF in the op-amp characterization, none in the neuron beyond device capacitances.
+
+## Step 10 — impedance window with SG13G2 PDK resistors (owner's study, not in TASK.md)
+
+Question: how far can the impedance level R0 move (R1 = R0, crossbar R0/xi', R2..R10 = 2 R0), and what does each accuracy target cost?
+Owner's choices: targets 0.1 / 1 / 5 %; PDK resistors rsil (7 Ohm/sq), rppd (260), rhigh (1360) for **all** resistors, crossbar included;
+C_line 50 / 200 / 500 fF; Monte Carlo 100 seeds; transient noise. Fixed: step 9 op-amp and stimulus (step 0.13 V, target h = 0.18 V),
+tau = 10 tau_GBW = 43 ns, C1 ideal, tt, 27 degC. All chosen values and the sizing rule are in `LOG.md` and the script docstring.
+
+Sizing: per-resistor sigma(dR/R) = target/9, minimum area (A/sigma)^2 with A = 5.2 / 2.0 / 1.7 %um (rhigh / rppd / rsil; fitted
+from the PDK mismatch model, equals the library values), W >= 0.5 um. Body capacitance 0.09 fF/um^2, the same for all three.
+
+![accuracy](fig/step10_accuracy.png)
+![settling](fig/step10_settling.png)
+![area](fig/step10_area.png)
+![trnoise](fig/step10_trnoise.png)
+
+Findings:
+- **Resistors alone** (ideal op-amps, MC): 3 sigma = 1.05..1.15 x target, mean below 0.02 %. The target/9 rule is just short;
+  target/10 would pass. Where W is clamped at 0.5 um (rsil above ~10 kOhm, rppd at 5 % above ~30 kOhm), resistors are better than needed.
+- **The CMOS op-amp dominates the static error**: MC sigma = 5.1 % at every R0 and every resistor sizing (MOS offset of the three op-amps; 6.6 mV rms at h,
+  against the 0.13 V step), mean -1.4 % (finite gain, A_ol about 265 into 10 kOhm). At R0 = 1 kOhm the
+  op-amp cannot drive the load (A_ol 44, cannot reach +0.18 V): mean -22 %. **No target, not even 5 %, is met with this op-amp.**
+- **The paper's neuron oscillates above R0 ~ 10..30 kOhm** at every C_line (118 of 189 runs, ~10 MHz, up to 1.8 x the step peak to peak).
+  Cause: feedback resistors (R1, R9, R8) against the op-amp input capacitance. Same circuit with the single-pole op-amp model settles
+  (338 ns to 1 %); CMOS op-amps plus 0.1 pF across R1, R9 and R8 settle (431 ns; 1 pF: 1521 ns). `sims/out/step10_diag_cf.txt`.
+  Fig. 7 has no such capacitors.
+- **Resistor area per neuron** (R1..R10, smallest over R0): 0.1 %: rsil 0.23 mm^2, rppd 0.32 mm^2, rhigh 2.0 mm^2;
+  1 %: rsil 2 400 um^2, rppd 3 200 um^2, rhigh 20 000 um^2; 5 %: rppd 130 um^2, rsil 690 um^2, rhigh 770 um^2.
+  Above a few 10 kOhm the 0.5 um width clamp makes rsil and rppd grow in proportion to R0 (rsil 0.69 mm^2 at 1 MOhm).
+  At 0.1 % one rhigh resistor carries 19 pF of body capacitance, against C1 = 21.5 fF at R0 = 1 MOhm: oscillation at all R0.
+- **Noise**: 3 x rms noise on h (.noise, 1 kHz..10 GHz, all PDK device noise) = 0.2..1.1 % of the step. **0.1 % is out of reach
+  by noise alone** at this signal level; 1 % is marginal above ~300 kOhm. With ideal resistors, noise grows as sqrt(R0) (C1 = tau/(2 R0)).
+- **Transient noise**: ngspice simulates device noise only in `.noise`. Explicit 4kTR `trnoise` sources on ideal resistors give the same
+  rms as `.noise` within 5 % (`sims/out/step10_trnoise.txt`). With PDK resistors, one transient-noise run took more than 7 min (stopped).
+- **Window** (stable at all C_line, resistor-only 3 sigma <= target, noise <= target), uncompensated Fig. 7: rsil 5 % R0 = 1..10 kOhm,
+  rsil 1 % 10 kOhm, rppd 5 % 30 kOhm, all others empty (`sims/out/step10_summary.txt`). The empty entries are set by the borderline
+  sizing rule (above) and by noise at 0.1 %. Then the op-amp offset rules out all of them.
+
+Rerun (about 35 min on 4 cores; not part of `run_all.sh`):
+
+```bash
+cd scripts && for s in size opload nominal mc noise trnoise plot; do python3 step10_impedance.py $s; done && python3 step10_diag_cf.py
+```
 
 ## Files
 

@@ -1,0 +1,6 @@
+# rhigh 0.05 R0=100000 C_line=5e-14
+cmos           h_end=0.05310 V  pp_last10%/step=1.53e+00  ts1%=3268 ns
+sp             h_end=0.17418 V  pp_last10%/step=0.00e+00  ts1%=338 ns
+cmos_cf0.1p    h_end=0.17912 V  pp_last10%/step=0.00e+00  ts1%=431 ns
+cmos_cf0.3p    h_end=0.17912 V  pp_last10%/step=0.00e+00  ts1%=627 ns
+cmos_cf1p      h_end=0.17911 V  pp_last10%/step=1.15e-04  ts1%=1521 ns

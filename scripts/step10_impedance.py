@@ -58,12 +58,12 @@ def values(R0):
     return v
 
 
-def run(sub, name, net):
+def run(sub, name, net, timeout=900):
     d = os.path.join(SIM, sub); os.makedirs(d, exist_ok=True)
     if not os.path.exists(os.path.join(d, ".spiceinit")):
         shutil.copy(SPICEINIT, os.path.join(d, ".spiceinit"))
     open(os.path.join(d, name + ".cir"), "w").write(net)
-    p = subprocess.run(["ngspice", "-b", name + ".cir"], cwd=d, capture_output=True, text=True, timeout=900)
+    p = subprocess.run(["ngspice", "-b", name + ".cir"], cwd=d, capture_output=True, text=True, timeout=timeout)
     t = p.stdout + p.stderr
     if p.returncode or any(l.lower().startswith("error") for l in t.splitlines()):
         raise RuntimeError(f"{d}/{name}.cir\n{t[-2000:]}")
@@ -121,7 +121,7 @@ def rkey(R):
 
 
 # ---------------------------------------------------------------- netlist
-def build(dev, T, R0, CL, opamp="cmos", mm=False, stim="step", t0=0.0, extra=""):
+def build(dev, T, R0, CL, opamp="cmos", mm=False, stim="step", t0=0.0, extra="", pdk=True):
     """One neuron + crossbar, every R replaced by a PDK resistor (bn -> vsso, the substrate). C1 ideal (ASSUMPTION)."""
     G = geometry(); v = values(R0)
     net = f"* step10 {dev} T={T:g} R0={R0:g} CL={CL:g} opamp={opamp} mm={mm}\n"
@@ -149,7 +149,8 @@ def build(dev, T, R0, CL, opamp="cmos", mm=False, stim="step", t0=0.0, extra="")
         name, a, b, val = m.group(1), m.group(2), m.group(3), float(m.group(4))
         W, L, _, _ = G[(dev, T, rkey(val))]
         return f"X{name} {a} {b} vsso {dev} w={W:.6g}u l={L:.6g}u{mmok}"
-    net = re.sub(r"^(R\d+_h1|Rx_h1_\d) (\S+) (\S+) ([0-9.eE+-]+)$", sub, net, flags=re.M)
+    if pdk:
+        net = re.sub(r"^(R\d+_h1|Rx_h1_\d) (\S+) (\S+) ([0-9.eE+-]+)$", sub, net, flags=re.M)
     return net + extra
 
 
@@ -159,32 +160,46 @@ def settle(t, h, x):
 
 
 def nominal_one(a):
+    """Transient with CMOS op-amps. The decimated waveform (<= 1500 points) is the stored result; all metrics are computed
+    from it, so a rerun reuses it (delete the .txt to force a new simulation). A run longer than 600 s is 'timeout'."""
     dev, T, R0, CL = a
     tag = f"nom_{dev}_{T:g}_{R0:g}_{CL*1e15:g}f"
-    t_end = 80 * TAU
-    for ext in range(3):                                         # t_end up to 100 x the base window
-        t0 = 0.05 * t_end; fn = os.path.join(SIM, "nom", tag + ".txt")
-        net = build(dev, T, R0, CL, t0=t0, extra=(
-            f".options reltol=1e-5\n.control\ntran {t_end/20000:.4g} {t_end:.6g} 0 {t_end/20000:.4g}\n"
-            f"linearize v(h_h1) v(f1)\nwrdata {fn} v(h_h1) v(f1)\n.endc\n.end\n"))
-        run("nom", tag, net)
-        a_ = np.loadtxt(fn); t = a_[:, 0] - t0; h = a_[:, 1]; f = a_[:, 3]
-        tail = h[t > 0.9 * (t_end - t0)]
-        if np.ptp(tail) < 0.1 * min(TARGETS) * STEP:            # settled to 1e-4 of the step over the last 10 %
-            state = "settled"; break
-        if abs(tail[-1] - tail[0]) < 0.9 * np.ptp(tail):        # not monotone over the last 10 % -> ringing/oscillation
-            state = "oscillating"; break
-        state = "slow"; t_end *= 10
-    pp_tail = np.ptp(tail)
+    fn = os.path.join(SIM, "nom", tag + ".txt")
+    state = None
+    if not (os.path.exists(fn) and "decimated" in open(fn).readline()):
+        t_end = 80 * TAU
+        for ext in range(3):                                     # t_end up to 100 x the base window
+            t0 = 0.05 * t_end
+            net = build(dev, T, R0, CL, t0=t0, extra=(
+                f".options reltol=1e-5\n.control\ntran {t_end/20000:.4g} {t_end:.6g} 0 {t_end/20000:.4g}\n"
+                f"linearize v(h_h1) v(f1)\nwrdata {fn} v(h_h1) v(f1)\n.endc\n.end\n"))
+            try:
+                run("nom", tag, net, timeout=600)
+            except subprocess.TimeoutExpired:
+                state = "timeout"; break                         # keeps the previous window's waveform
+            a_ = np.loadtxt(fn); t = a_[:, 0] - t0; h = a_[:, 1]
+            tail = h[t > 0.9 * (t_end - t0)]
+            if np.ptp(tail) < 0.1 * min(TARGETS) * STEP or abs(tail[-1] - tail[0]) < 0.9 * np.ptp(tail):
+                break
+            t_end *= 10
+        a_ = np.loadtxt(fn)                                      # wrdata time starts at 0; t0 = 0.05 t_end
+        t = a_[:, 0] - 0.05 * a_[-1, 0]; k = max(1, len(t) // 1500)
+        np.savetxt(fn, np.c_[t[::k], a_[::k, 1], a_[::k, 3]], fmt="%.6e",
+                   header=f"t-t0[s] v(h_h1)[V] v(f1)[V]  (decimated){'  TIMEOUT' if state == 'timeout' else ''}")
+    hdr = open(fn).readline(); d = np.loadtxt(fn); t, h, f = d[:, 0], d[:, 1], d[:, 2]
+    tail = h[t > 0.9 * t[-1]]
+    if "TIMEOUT" in hdr:
+        state = "timeout"
+    elif np.ptp(tail) < 0.1 * min(TARGETS) * STEP:              # settled to 1e-4 of the step over the last 10 %
+        state = "settled"
+    elif abs(tail[-1] - tail[0]) < 0.9 * np.ptp(tail):          # not monotone over the last 10 % -> ringing/oscillation
+        state = "oscillating"
+    else:
+        state = "slow"
     m = t > 0
-    ov = (h[m].max() - h[-1]) / STEP
-    res = dict(state=state, dev=dev, T=T, R0=R0, CL=CL, t_end=t_end, hend=h[-1], err=(h[-1] - TARGET) / STEP, over=ov,
-               ts5=settle(t[m], h[m], 0.05), ts1=settle(t[m], h[m], 0.01), ts01=settle(t[m], h[m], 0.001),
-               pptail=pp_tail / STEP, fmax=np.abs(f).max())
-    # decimated waveform kept (<= 1500 points), full file removed
-    k = max(1, len(t) // 1500)
-    np.savetxt(os.path.join(SIM, "nom", tag + ".txt"), np.c_[t[::k], h[::k], f[::k]], fmt="%.6e",
-               header="t-t0[s] v(h_h1)[V] v(f1)[V]  (decimated)")
+    res = dict(state=state, dev=dev, T=T, R0=R0, CL=CL, t_end=t[-1], hend=h[-1], err=(h[-1] - TARGET) / STEP,
+               over=(h[m].max() - h[-1]) / STEP, ts5=settle(t[m], h[m], 0.05), ts1=settle(t[m], h[m], 0.01),
+               ts01=settle(t[m], h[m], 0.001), pptail=np.ptp(tail) / STEP, fmax=np.abs(f).max())
     # ideal op-amps, same resistors: resistor-only systematic error
     o = run("nom", tag + "_ideal", build(dev, T, R0, CL, opamp="ideal", stim="dc",
                                          extra=".control\nset numdgt=10\nop\nprint v(h_h1)\n.endc\n.end\n"))
@@ -214,33 +229,31 @@ def noise_one(a):
 
 
 def trnoise_one(a):
-    """Transient noise: ngspice simulates device noise only in .noise (small signal); in .tran only independent sources
-    with trnoise() are noisy. So: every PDK resistor gets a series source with white density 4kTR (thermal only, flicker
-    of the resistors not included), NA = sqrt(4kTR/(2 NT)) (calibrated: one-sided S = 2 NT NA^2, sims/step10probe/tn.cir).
-    Op-amp noise: not included (MOS devices are noiseless in .tran). Compare with .noise of the same circuit with the
-    op-amps replaced by ideal (noiseless) VCVS -> resistor thermal + resistor flicker only."""
+    """Transient-noise cross-check. ngspice simulates device noise only in .noise (small signal); in .tran only independent
+    sources with trnoise() are noisy. Circuit: the step 10 neuron with IDEAL resistors (values of R0) and ideal op-amps,
+    C_line 200 fF (dev and T only name the case; no PDK resistors: with them, one run took > 7 min). Every resistor R gets a
+    series source with white one-sided density 4kTR at 300.15 K: NA = sqrt(4kTR/(2 NT)), NT = tau_GBW/5 (calibrated,
+    sims/step10probe/tn.cir). sigma(h) from the transient (t > 50 tau, 400 tau window) is compared with .noise of the same
+    circuit (ideal R: thermal noise only) integrated from 1 kHz to 1/(2 NT)."""
     dev, T, R0 = a
-    tag = f"trn_{dev}_{T:g}_{R0:g}"
+    tag = f"trn_ideal_R_{R0:g}"
     NT = TG / 5; t_end = 400 * TAU
-    net = build(dev, T, R0, 200e-15, opamp="ideal", stim="dc")
+    net = build(dev, T, R0, 200e-15, opamp="ideal", stim="dc", pdk=False)
     out = []
     for l in net.splitlines():
-        m = re.match(r"^X(R\S+) (\S+) (\S+) vsso", l)
+        m = re.match(r"^(R\d+_h1|Rx_h1_\d) (\S+) (\S+) ([0-9.eE+-]+)$", l)
         if m:
-            R = rkey(float({**{f"R{n}_h1": 2 * R0 for n in range(2, 11)}, "R1_h1": R0,
-                            **{f"Rx_h1_{i+1}": R0 / XI[i] for i in range(3)}}[m.group(1)]))
-            na = np.sqrt(4 * K_B * TEMP_K * R / (2 * NT))
-            out.append(l.replace(f" {m.group(3)} vsso", f" n_{m.group(1)} vsso"))
+            na = np.sqrt(4 * K_B * TEMP_K * float(m.group(4)) / (2 * NT))
+            out.append(f"{m.group(1)} {m.group(2)} n_{m.group(1)} {m.group(4)}")
             out.append(f"Vn_{m.group(1)} n_{m.group(1)} {m.group(3)} dc 0 trnoise({na:.5g} {NT:.5g} 0 0)")
         else:
             out.append(l)
-    fn = os.path.join(SIM, "trnoise", tag + ".txt")
-    out = "\n".join(out) + (f"\n.options temp=27\n.control\ntran {NT:.4g} {t_end:.5g} 0 {NT:.4g} uic\n"
+    out = "\n".join(out) + (f"\n.control\ntran {NT:.4g} {t_end:.5g} 0 {NT:.4g}\n"
                             f"linearize v(h_h1)\nlet x = v(h_h1)[{int(50*TAU/NT)},length(v(h_h1))-1]\n"
                             f"let m = mean(x)\nlet sd = sqrt(mean((x-m)*(x-m)))\necho TRN $&sd\n.endc\n.end\n")
     o = run("trnoise", tag, out)
     sd = float(re.search(r"TRN (\S+)", o).group(1))
-    o2 = run("trnoise", tag + "_ac", build(dev, T, R0, 200e-15, opamp="ideal", stim="dc", extra=(
+    o2 = run("trnoise", tag + "_ac", build(dev, T, R0, 200e-15, opamp="ideal", stim="dc", pdk=False, extra=(
         f".control\nnoise v(h_h1) Vg1 dec 20 1k {1/(2*NT):.4g}\nsetplot noise2\necho NTOT $&onoise_total\n.endc\n.end\n")))
     return (dev, T, R0, sd, float(re.search(r"NTOT (\S+)", o2).group(1)))
 
@@ -265,6 +278,113 @@ def opload():
         for r in rows:
             f.write(f"{r[0]:g} {r[1]:.4g} {r[2]:.4g} {r[3]:+.4f} {r[4]:+.4f}\n")
     print(open(f"{OUT}/step10_opload.txt").read())
+
+
+def plot():
+    """Figures and the window summary. Pass criteria (each stated, applied per device, target T, R0):
+      dyn   : 'settled' (not oscillating, not still drifting) at all three C_line
+      acc_r : resistor-only static error, ideal op-amps, MC: |mean| + 3 sigma <= T
+      acc_c : full static error, CMOS op-amps with MOS + resistor mismatch, MC: |mean| + 3 sigma <= T
+      noise : 3 sigma of v(h) noise (.noise, 1 kHz..10 GHz) <= T x 0.13 V
+    window = R0 values passing dyn, acc_r and noise (resistors judged with ideal op-amps); acc_c reported separately."""
+    import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+    nom = {}
+    for l in open(f"{OUT}/step10_nominal.txt"):
+        if l[0] == "#": continue
+        p = l.split(); nom[(p[1], float(p[2]), float(p[3]), float(p[4]))] = dict(
+            state=p[0], err=float(p[7]), erri=float(p[8]), over=float(p[9]), ts={0.05: float(p[10]), 0.01: float(p[11]), 0.001: float(p[12])})
+    mc = {}
+    for l in open(f"{OUT}/step10_mc.txt"):
+        if l[0] == "#": continue
+        p = l.split(); mc.setdefault((p[0], float(p[1]), float(p[2]), p[3]), []).append(float(p[5]))
+    mcs = {k: (np.mean(v), np.std(v, ddof=1), len(v)) for k, v in mc.items()}
+    noi = {}
+    for l in open(f"{OUT}/step10_noise.txt"):
+        if l[0] == "#": continue
+        p = l.split(); noi[(p[0], float(p[1]), float(p[2]))] = float(p[3])
+    G = geometry()
+    def area(dev, T, R0):
+        v = values(R0); n = sum(G[(dev, T, rkey(v[k]))][2] for k in v if not k.startswith("Rx"))
+        x = sum(G[(dev, T, rkey(v[k]))][2] for k in v if k.startswith("Rx")) / 3
+        cb = max(G[(dev, T, rkey(v[k]))][3] for k in v)
+        return n, x, cb
+    R = np.array(R0S)
+    lines = ["# step 10 summary. err = (h* - 0.18 V)/0.13 V. MC: 100 seeds. noise: .noise 1 kHz..10 GHz, C_line 200 fF.",
+             "# dev  T  R0  state(50/200/500 fF)  ts@T[ns](200 fF)  nom_err_cmos  nom_err_ideal  MCcmos mean/sigma  MCideal mean/sigma  "
+             "noise_rms[uV]  area_neuron[um2]  area_xbar_avg[um2]  C_body_max[fF]  pass(dyn,acc_r,noise,acc_c)"]
+    win = {}
+    for dev in DEVS:
+        for T in TARGETS:
+            for R0 in R0S:
+                st = [nom[(dev, T, R0, cl)]["state"] for cl in CLS]
+                mcc, mci = mcs[(dev, T, R0, "cmos")], mcs[(dev, T, R0, "ideal")]
+                nz = noi[(dev, T, R0)]; an, ax, cb = area(dev, T, R0)
+                ok = (all(x == "settled" for x in st), abs(mci[0]) + 3 * mci[1] <= T, 3 * nz <= T * STEP, abs(mcc[0]) + 3 * mcc[1] <= T)
+                if ok[0] and ok[1] and ok[2]: win.setdefault((dev, T), []).append(R0)
+                n2 = nom[(dev, T, R0, 200e-15)]
+                lines.append(f"{dev:5s} {T:<5g} {R0:<7g} {'/'.join(x[:4] for x in st):14s} {n2['ts'][T]*1e9:9.1f} {n2['err']:+.4%} {n2['erri']:+.5%} "
+                             f"{mcc[0]:+.3%}/{mcc[1]:.3%} {mci[0]:+.4%}/{mci[1]:.4%} {nz*1e6:8.1f} {an:10.4g} {ax:10.4g} {cb*1e15:9.4g} "
+                             f"{''.join('P' if o else '-' for o in ok)}")
+    lines.append("")
+    lines.append("# resistor impedance window (dyn + acc_r + noise pass), per device and target:")
+    for dev in DEVS:
+        for T in TARGETS:
+            w = win.get((dev, T), [])
+            lines.append(f"{dev:5s} {T:<5g} " + (f"R0 = {min(w):g} .. {max(w):g} Ohm ({len(w)} of {len(R0S)} values)" if w else "empty"))
+    open(f"{OUT}/step10_summary.txt", "w").write("\n".join(lines) + "\n"); print("\n".join(lines))
+
+    col = {"rsil": "tab:blue", "rppd": "tab:orange", "rhigh": "tab:green"}
+    fig, ax = plt.subplots(1, 3, figsize=(16, 5.6), sharey=True)
+    for j, T in enumerate(TARGETS):
+        a = ax[j]
+        for dev in DEVS:
+            a.plot(R, [abs(mcs[(dev, T, r, "ideal")][0]) + 3 * mcs[(dev, T, r, "ideal")][1] for r in R0S], "o-", c=col[dev], label=f"{dev}: resistors only, |mean|+3sigma")
+            a.plot(R, [abs(mcs[(dev, T, r, "cmos")][0]) + 3 * mcs[(dev, T, r, "cmos")][1] for r in R0S], "s--", c=col[dev], label=f"{dev}: with CMOS op-amps, |mean|+3sigma")
+            a.plot(R, [3 * noi[(dev, T, r)] / STEP for r in R0S], "^:", c=col[dev], label=f"{dev}: 3 x noise rms / step")
+        a.axhline(T, c="k", lw=1.2); a.set_xscale("log"); a.set_yscale("log"); a.grid(alpha=.3, which="both")
+        a.set_title(f"sized for target {T:.1%} (black line)"); a.set_xlabel("R0 [Ohm]  (R1 = R0, R2..R10 = 2 R0)")
+    ax[0].set_ylabel("fixed-point error / step (0.13 V)")
+    h_, l_ = ax[0].get_legend_handles_labels(); fig.legend(h_, l_, loc="lower center", ncol=3, fontsize=8)
+    fig.suptitle("Step 10: static accuracy (MC, 100 seeds) and noise vs impedance level, SG13G2 PDK resistors")
+    fig.tight_layout(rect=(0, 0.17, 1, 1))
+    fig.savefig(f"{FIG}/step10_accuracy.png", dpi=120); plt.close(fig)
+
+    fig, ax = plt.subplots(1, 3, figsize=(16, 4.6), sharey=True)
+    mk = {CLS[0]: "o", CLS[1]: "s", CLS[2]: "^"}
+    for j, T in enumerate(TARGETS):
+        a = ax[j]
+        for dev in DEVS:
+            for cl in CLS:
+                y = np.array([nom[(dev, T, r, cl)]["ts"][T] for r in R0S]); stt = [nom[(dev, T, r, cl)]["state"] for r in R0S]
+                good = np.array([x == "settled" for x in stt])
+                a.plot(R[good], y[good] * 1e9, mk[cl] + "-", c=col[dev], ms=4, lw=0.8, label=f"{dev}, C_line {cl*1e15:g} fF")
+                if (~good).any():
+                    a.plot(R[~good], np.full((~good).sum(), 3e5), "x", c=col[dev], ms=9, mew=2)
+        a.axhline(TAU * 1e9, c="gray", lw=0.8); a.text(1.1e3, TAU * 1e9 * 1.1, "tau = 10 tau_GBW", fontsize=7)
+        a.set_xscale("log"); a.set_yscale("log"); a.grid(alpha=.3, which="both")
+        a.set_title(f"settling time to {T:.1%} of the step (x = oscillating / not settled)"); a.set_xlabel("R0 [Ohm]")
+    ax[0].set_ylabel("t_s [ns]"); ax[2].legend(fontsize=6, ncol=1); fig.tight_layout()
+    fig.savefig(f"{FIG}/step10_settling.png", dpi=120); plt.close(fig)
+
+    fig, ax = plt.subplots(1, 2, figsize=(13, 4.6))
+    for dev in DEVS:
+        for T, ls in zip(TARGETS, ["-", "--", ":"]):
+            ar = np.array([area(dev, T, r) for r in R0S])
+            ax[0].plot(R, ar[:, 0], ls, c=col[dev], marker="o", ms=3, label=f"{dev}, {T:.1%}")
+            ax[1].plot(R, ar[:, 2] * 1e15, ls, c=col[dev], marker="o", ms=3)
+    for a in ax: a.set_xscale("log"); a.set_yscale("log"); a.grid(alpha=.3, which="both"); a.set_xlabel("R0 [Ohm]")
+    ax[0].set_ylabel("resistor area W x L, R1..R10 of one neuron [um^2]"); ax[1].set_ylabel("largest body capacitance of one resistor [fF]")
+    ax[1].axhline(1, c="gray", lw=0.6); ax[0].legend(fontsize=7, ncol=3)
+    fig.suptitle("Step 10: cost of the accuracy target (sigma(R)/R = target/9 per resistor)"); fig.tight_layout()
+    fig.savefig(f"{FIG}/step10_area.png", dpi=120); plt.close(fig)
+
+    if os.path.exists(f"{OUT}/step10_trnoise.txt"):
+        d = np.loadtxt(f"{OUT}/step10_trnoise.txt", usecols=(2, 3, 4))
+        fig, a = plt.subplots(figsize=(6.5, 4.4))
+        a.loglog(d[:, 0], d[:, 1] * 1e6, "o-", label="transient noise (trnoise sources, 4kTR)")
+        a.loglog(d[:, 0], d[:, 2] * 1e6, "s--", label=".noise, same circuit (resistor thermal)")
+        a.set_xlabel("R0 [Ohm]"); a.set_ylabel("rms noise on h [uV]"); a.grid(alpha=.3, which="both"); a.legend(fontsize=8)
+        a.set_title("ideal resistors and op-amps, C_line 200 fF, C1 = tau/(2 R0)"); fig.tight_layout(); fig.savefig(f"{FIG}/step10_trnoise.png", dpi=120)
 
 
 def pool(fn, args):
@@ -302,8 +422,10 @@ if __name__ == "__main__":
     elif st == "trnoise":
         rs = pool(trnoise_one, [("rppd", 0.01, R0) for R0 in R0S])
         with open(f"{OUT}/step10_trnoise.txt", "w") as f:
-            f.write("# dev target R0[Ohm] sigma_h_transient[V] sigma_h_.noise(1 kHz..1/(2NT))[V]  ideal op-amps, C_line 200 fF\n")
+            f.write("# case(unused) R0[Ohm] sigma_h_transient[V] sigma_h_.noise(1 kHz..1/(2NT))[V]  ideal R (thermal only), ideal op-amps, C_line 200 fF\n")
             for r in rs:
                 f.write(f"{r[0]} {r[1]:g} {r[2]:g} {r[3]:.5e} {r[4]:.5e}\n")
+    elif st == "plot":
+        plot()
     else:
         raise SystemExit(__doc__)
