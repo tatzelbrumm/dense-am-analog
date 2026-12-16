@@ -315,3 +315,35 @@ Result (`sims/out/step7_summary.txt`, `report/fig/step7_c6.png`):
 - Network vs ODE: max state error 2.0e-5 V over 1 s. Energy decreases monotonically (largest sample-to-sample change -3.5e-8),
   E: -0.3224 -> -0.5915, matches the RK4 energy to 7e-7.
 - C6 confirmed. Assumption: the hidden activation is an ideal softmax B-source, not the BJT block of step 6.
+
+## 2026-12-16 — Step 8 (optional): single-pole op-amps, settling time of h
+
+Command: `cd scripts && python3 step8_gbw.py` (48 netlists in `sims/step8/`).
+
+Setup:
+
+- U1, U2, U3 = `opamp_sp`: G = Aol into 1 Ohm || Cp (pole at GBW/Aol), ideal unity buffer, Aol = 1e5 (the paper's netlist value),
+  GBW = 1, 10, 100 MHz. Neuron: R1 = 1 Ohm, R2..R8 = R10 = 10 kOhm, C1 = tau / 10 kOhm, linear f, b = 0.2 V.
+- Two crossbars: xi = [0.4, 0.4, 0.2] S (S = R1 sum xi = 1, the paper's Table 2 assumption A_self = 1) and [0.5, 1, 0.25] S (S = 1.75).
+- Stimulus: run starts at the DC point with g = 0; at t0 = 5 % of the run, g steps to [0.6, 0.3, 0.8] V (edge 1/(1000 GBW)).
+- tau = R2 C1 = k * tau_GBW, tau_GBW = 1/(2 pi GBW) (paper Eq. (54) with A_self = 1), k = 0.3, 1, 2, 3, 5, 10, 20, 50.
+- t_s(x): time after t0 after which |h - h_end| <= x |h_end - h_start| for good. Ideal op-amps: t_s(1 %) = 4.605 tau.
+
+Result (`sims/out/step8_summary.txt`, `report/fig/step8_gbw.png`):
+
+- No overshoot in any of the 48 runs; final value within 5e-5 (S = 1) / 1.1e-4 (S = 1.75) of sum xi g + b (Aol = 1e5).
+- All results scale exactly with 1/GBW (t_s * GBW identical for 1, 10, 100 MHz).
+- Shortest 1 % settling (tau -> 0.3 tau_GBW): S = 1: 6.47 us / 647 ns / 64.7 ns at 1 / 10 / 100 MHz; S = 1.75: 9.93 us / 993 ns / 99.3 ns.
+  0.1 % settling: S = 1: 999 ns at 10 MHz; S = 1.75: 1531 ns at 10 MHz.
+- With tau = 10 tau_GBW (the paper's "T_conv = 10 tau_min" with tau_min = tau_GBW): t_s(1 %) = 7.5 tau (S = 1), 9.7 tau (S = 1.75), i.e. 1.20 us and 1.55 us at 10 MHz.
+  h follows the ideal first-order response within ~10 % of t_s only for tau >= ~20-50 tau_GBW.
+- Mechanism (my derivation, checked): the self-term cancellation needs H2 = 1, but U2 (noise gain 1 + k) and U1 (noise gain 1 + S)
+  have finite bandwidth, so near GBW a loop term (1+S) H1 (H2 - 1) H3 remains. Characteristic equation, x = s / (2 pi GBW):
+  (1 + s tau)(1 + (1+S) x)^2 (1 + 3 x) + (1+S)^2 x = 0. Its slowest root matches the fitted tail time constant in all 48 runs
+  to <= 0.15 % (e.g. 152.65 ns model vs 152.64 ns sim at 10 MHz, S = 1, tau = 0.3 tau_GBW). For large tau, tau_eff ~ tau + (1+S)^2 tau_GBW.
+- Compared with the paper: Eq. (54) uses closed-loop gains 1 (U1), A_self (U2), ~1 (U3). The noise gains are 1 + S (U1), 1 + k (U2), 3 (U3),
+  and the extra (1+S)^2 term is not in the paper. For a 10.7 MHz amplifier (paper Table 2, yen2020) the paper gives T_conv = 148.7 ns;
+  this simulation gives >= 647 ns (1 %) for a single neuron step at 10 MHz. "Tens to hundreds of ns" needs GBW >= ~100 MHz here
+  (64.7 ns at 100 MHz, S = 1). Slew rate and output current limits (paper Eqs. (55)-(57)) are not modeled.
+
+Assumptions: single-pole op-amp with ideal output buffer; no slew-rate limit; no parasitic capacitance on crossbar lines; one hidden neuron with ideal visible sources (not a full network).
