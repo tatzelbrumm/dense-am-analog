@@ -37,6 +37,8 @@ XI = np.array([0.4, 0.4, 0.2]); S = XI.sum()
 G1 = 0.25 * np.array([0.6, 0.3, 0.8]); B = 0.05; TARGET = (XI * G1).sum() + B; STEP = TARGET - B
 TEMP_K = 300.15
 NMC = 100
+CF = 0.0                                                        # feedback capacitor across R1, R9, R8 (stage suffix _cf)
+SUF = ""                                                        # "" or "_cf": output directory / file suffix
 CA, CP, LHEAD = 0.09e-15, 0.05e-15, 0.86                        # F/um^2 body (measured 96.3 fF for 10x100 um), F/um, um
 
 
@@ -143,6 +145,8 @@ def build(dev, T, R0, CL, opamp="cmos", mm=False, stim="step", t0=0.0, extra="",
         net += xres("f1", f"g{i+1}", v[f"Rx{i+1}"], f"h1_{i+1}")
     net += neuron("h1", "f1", S, B, R1=v["R1"], Rn=2 * R0, C1=TAU / (2 * R0), f="lin", opamp=op)
     net += f"Cline f1 0 {CL:g}\n"
+    if CF > 0:                                                   # lead capacitors: U1 (f1-m), U2 (s-u2m), U3 (d-u3m)
+        net += f"CF1 f1 m_h1 {CF:g}\nCF9 s_h1 u2m_h1 {CF:g}\nCF8 d_h1 u3m_h1 {CF:g}\n"
     mmok = " mm_ok=1" if mm else ""
 
     def sub(m):
@@ -164,7 +168,7 @@ def nominal_one(a):
     from it, so a rerun reuses it (delete the .txt to force a new simulation). A run longer than 600 s is 'timeout'."""
     dev, T, R0, CL = a
     tag = f"nom_{dev}_{T:g}_{R0:g}_{CL*1e15:g}f"
-    fn = os.path.join(SIM, "nom", tag + ".txt")
+    fn = os.path.join(SIM, f"nom{SUF}", tag + ".txt")
     state = None
     if not (os.path.exists(fn) and "decimated" in open(fn).readline()):
         t_end = 80 * TAU
@@ -174,7 +178,7 @@ def nominal_one(a):
                 f".options reltol=1e-5\n.control\ntran {t_end/20000:.4g} {t_end:.6g} 0 {t_end/20000:.4g}\n"
                 f"linearize v(h_h1) v(f1)\nwrdata {fn} v(h_h1) v(f1)\n.endc\n.end\n"))
             try:
-                run("nom", tag, net, timeout=600)
+                run(f"nom{SUF}", tag, net, timeout=600)
             except subprocess.TimeoutExpired:
                 state = "timeout"; break                         # keeps the previous window's waveform
             a_ = np.loadtxt(fn); t = a_[:, 0] - t0; h = a_[:, 1]
@@ -201,7 +205,7 @@ def nominal_one(a):
                over=(h[m].max() - h[-1]) / STEP, ts5=settle(t[m], h[m], 0.05), ts1=settle(t[m], h[m], 0.01),
                ts01=settle(t[m], h[m], 0.001), pptail=np.ptp(tail) / STEP, fmax=np.abs(f).max())
     # ideal op-amps, same resistors: resistor-only systematic error
-    o = run("nom", tag + "_ideal", build(dev, T, R0, CL, opamp="ideal", stim="dc",
+    o = run(f"nom{SUF}", tag + "_ideal", build(dev, T, R0, CL, opamp="ideal", stim="dc",
                                          extra=".control\nset numdgt=10\nop\nprint v(h_h1)\n.endc\n.end\n"))
     res["err_ideal"] = (float(re.search(r"v\(h_h1\) = (\S+)", o).group(1)) - TARGET) / STEP
     return res
@@ -220,11 +224,11 @@ def mc_one(a):
 def noise_one(a):
     dev, T, R0 = a
     tag = f"noise_{dev}_{T:g}_{R0:g}"
-    fn = os.path.join(SIM, "noise", tag + ".txt")
+    fn = os.path.join(SIM, f"noise{SUF}", tag + ".txt")
     net = build(dev, T, R0, 200e-15, stim="dc", extra=(
         f".control\nnoise v(h_h1) Vg1 dec 20 1k 10G\nsetplot noise1\nwrdata {fn} onoise_spectrum\n"
         f"setplot noise2\necho NTOT $&onoise_total\n.endc\n.end\n"))
-    o = run("noise", tag, net)
+    o = run(f"noise{SUF}", tag, net)
     return (dev, T, R0, float(re.search(r"NTOT (\S+)", o).group(1)))
 
 
@@ -289,7 +293,7 @@ def plot():
     window = R0 values passing dyn, acc_r and noise (resistors judged with ideal op-amps); acc_c reported separately."""
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     nom = {}
-    for l in open(f"{OUT}/step10_nominal.txt"):
+    for l in open(f"{OUT}/step10_nominal{SUF}.txt"):
         if l[0] == "#": continue
         p = l.split(); nom[(p[1], float(p[2]), float(p[3]), float(p[4]))] = dict(
             state=p[0], err=float(p[7]), erri=float(p[8]), over=float(p[9]), ts={0.05: float(p[10]), 0.01: float(p[11]), 0.001: float(p[12])})
@@ -299,7 +303,7 @@ def plot():
         p = l.split(); mc.setdefault((p[0], float(p[1]), float(p[2]), p[3]), []).append(float(p[5]))
     mcs = {k: (np.mean(v), np.std(v, ddof=1), len(v)) for k, v in mc.items()}
     noi = {}
-    for l in open(f"{OUT}/step10_noise.txt"):
+    for l in open(f"{OUT}/step10_noise{SUF}.txt"):
         if l[0] == "#": continue
         p = l.split(); noi[(p[0], float(p[1]), float(p[2]))] = float(p[3])
     G = geometry()
@@ -309,7 +313,7 @@ def plot():
         cb = max(G[(dev, T, rkey(v[k]))][3] for k in v)
         return n, x, cb
     R = np.array(R0S)
-    lines = ["# step 10 summary. err = (h* - 0.18 V)/0.13 V. MC: 100 seeds. noise: .noise 1 kHz..10 GHz, C_line 200 fF.",
+    lines = [f"# step 10 summary{SUF}{(' (CF = %g F across R1, R9, R8)' % CF) if CF else ''}. err = (h* - 0.18 V)/0.13 V. MC: 100 seeds. noise: .noise 1 kHz..10 GHz, C_line 200 fF.",
              "# dev  T  R0  state(50/200/500 fF)  ts@T[ns](200 fF)  nom_err_cmos  nom_err_ideal  MCcmos mean/sigma  MCideal mean/sigma  "
              "noise_rms[uV]  area_neuron[um2]  area_xbar_avg[um2]  C_body_max[fF]  pass(dyn,acc_r,noise,acc_c)"]
     win = {}
@@ -331,7 +335,7 @@ def plot():
         for T in TARGETS:
             w = win.get((dev, T), [])
             lines.append(f"{dev:5s} {T:<5g} " + (f"R0 = {min(w):g} .. {max(w):g} Ohm ({len(w)} of {len(R0S)} values)" if w else "empty"))
-    open(f"{OUT}/step10_summary.txt", "w").write("\n".join(lines) + "\n"); print("\n".join(lines))
+    open(f"{OUT}/step10_summary{SUF}.txt", "w").write("\n".join(lines) + "\n"); print("\n".join(lines))
 
     col = {"rsil": "tab:blue", "rppd": "tab:orange", "rhigh": "tab:green"}
     fig, ax = plt.subplots(1, 3, figsize=(16, 5.6), sharey=True)
@@ -347,7 +351,7 @@ def plot():
     h_, l_ = ax[0].get_legend_handles_labels(); fig.legend(h_, l_, loc="lower center", ncol=3, fontsize=8)
     fig.suptitle("Step 10: static accuracy (MC, 100 seeds) and noise vs impedance level, SG13G2 PDK resistors")
     fig.tight_layout(rect=(0, 0.17, 1, 1))
-    fig.savefig(f"{FIG}/step10_accuracy.png", dpi=120); plt.close(fig)
+    fig.savefig(f"{FIG}/step10_accuracy{SUF}.png", dpi=120); plt.close(fig)
 
     fig, ax = plt.subplots(1, 3, figsize=(16, 4.6), sharey=True)
     mk = {CLS[0]: "o", CLS[1]: "s", CLS[2]: "^"}
@@ -364,8 +368,10 @@ def plot():
         a.set_xscale("log"); a.set_yscale("log"); a.grid(alpha=.3, which="both")
         a.set_title(f"settling time to {T:.1%} of the step (x = oscillating / not settled)"); a.set_xlabel("R0 [Ohm]")
     ax[0].set_ylabel("t_s [ns]"); ax[2].legend(fontsize=6, ncol=1); fig.tight_layout()
-    fig.savefig(f"{FIG}/step10_settling.png", dpi=120); plt.close(fig)
+    fig.savefig(f"{FIG}/step10_settling{SUF}.png", dpi=120); plt.close(fig)
 
+    if SUF:
+        return
     fig, ax = plt.subplots(1, 2, figsize=(13, 4.6))
     for dev in DEVS:
         for T, ls in zip(TARGETS, ["-", "--", ":"]):
@@ -394,13 +400,15 @@ def pool(fn, args):
 
 if __name__ == "__main__":
     st = sys.argv[1]
+    if st.endswith("_cf"):                                       # ASSUMPTION: CF = 0.1 pF, fixed for every R0 (value shown to
+        CF, SUF, st = 0.1e-12, "_cf", st[:-3]                    # settle rhigh 5 %, 100 kOhm in step10_diag_cf.py)
     if st == "size":
         size()
     elif st == "opload":
         opload()
     elif st == "nominal":
         rs = pool(nominal_one, [(d, T, R0, CL) for d in DEVS for T in TARGETS for R0 in R0S for CL in CLS])
-        with open(f"{OUT}/step10_nominal.txt", "w") as f:
+        with open(f"{OUT}/step10_nominal{SUF}.txt", "w") as f:
             f.write("# state dev target R0[Ohm] C_line[F] t_end[s] h_end[V] err=(h_end-0.18)/0.13 err_ideal_opamps overshoot/step "
                     "ts5%[s] ts1%[s] ts0.1%[s] pp_last10%/step max|v(f1)|[V]\n")
             for r in rs:
@@ -415,7 +423,7 @@ if __name__ == "__main__":
                 f.write(f"{r[0]} {r[1]:g} {r[2]:g} {r[3]} {r[4]} {r[5]:+.6e}\n")
     elif st == "noise":
         rs = pool(noise_one, [(d, T, R0) for d in DEVS for T in TARGETS for R0 in R0S])
-        with open(f"{OUT}/step10_noise.txt", "w") as f:
+        with open(f"{OUT}/step10_noise{SUF}.txt", "w") as f:
             f.write("# dev target R0[Ohm] onoise_total(1 kHz..10 GHz)[V rms] at v(h_h1), CMOS op-amps, C_line 200 fF\n")
             for r in rs:
                 f.write(f"{r[0]} {r[1]:g} {r[2]:g} {r[3]:.5e}\n")

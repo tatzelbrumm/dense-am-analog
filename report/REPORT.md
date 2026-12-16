@@ -43,7 +43,8 @@ Takes about 20 s. Needs ngspice-47, `PDK_ROOT=/foss/pdks`, `PDK=ihp-sg13g2`, pyt
 7. **The single-neuron speed limit is set by imperfect self-term cancellation near GBW**, a mechanism not in the paper's Eq. (54).
    It adds about (1+S)^2/(2 pi GBW) to the time constant and sets a floor of 6.5/GBW (S = 1) to 9.9/GBW (S = 1.75) on 1 % settling.
 8. **Fig. 7 needs feedback capacitors at a realistic CMOS impedance level** (step 10). Without them, R1, R9 and R8 against the op-amp input
-   capacitance make the neuron oscillate above R0 ~ 10..30 kOhm. 0.1 pF across each restores settling at 100 kOhm.
+   capacitance make the neuron oscillate above R0 ~ 10..30 kOhm. With 0.1 pF across each, rppd and rhigh at 1 % and 5 % are stable from
+   1 kOhm to 1 MOhm (step 10b); large-area (0.1 %) and long (rsil) resistors still oscillate through their body capacitance.
 9. **In CMOS, op-amp offset and gain, not resistor matching, limit accuracy** (step 10): sigma 5.1 % of a 0.13 V step from MOS mismatch
    in the step 9 op-amp. Resistor-limited accuracy needs offset cancellation (auto-zero or chopping), larger input devices, or a larger signal swing.
 
@@ -315,6 +316,25 @@ Rerun (about 35 min on 4 cores; not part of `run_all.sh`):
 ```bash
 cd scripts && for s in size opload nominal mc noise trnoise plot; do python3 step10_impedance.py $s; done && python3 step10_diag_cf.py
 ```
+
+### Step 10b — the same sweep with CF = 0.1 pF across R1, R9 and R8 (owner: "Rerun with Cf")
+
+ASSUMPTION: CF = 0.1 pF fixed for every R0, device and target (the value that worked in `step10_diag_cf.py`); not optimized per R0.
+MC is unchanged (CF does not move the DC fixed point). Summary: `sims/out/step10_summary_cf.txt`.
+
+![settling with CF](fig/step10_settling_cf.png)
+
+- **rppd and rhigh at 1 % and 5 % are now stable from 1 kOhm to 1 MOhm** at all three C_line (one exception: rhigh 1 %, C_line 500 fF,
+  100..300 kOhm still slow or ringing). Without CF they oscillated above 10..30 kOhm.
+- **What still oscillates is set by resistor body capacitance**: every 0.1 % case except rsil/rppd at 1..3 kOhm (2.3..18 pF per resistor),
+  and rsil above 10 kOhm (W clamped at 0.5 um: 1..35 pF per resistor). One fixed 0.1 pF cannot compensate that.
+- **Fixed CF over-compensates at high R0**: 1 % settling of rppd 1 % grows from 329 ns (10 kOhm) to 5.4 us (1 MOhm), since R1 CF = 100 ns at 1 MOhm.
+  CF scaled down with R_f would recover speed; not done.
+- Nominal static error with CMOS op-amps falls with lighter load: -1.35 % at 10 kOhm, -0.57 % at 1 MOhm.
+- **Window** (stable, resistor-only 3 sigma <= target, noise <= target): rppd 5 % 30 kOhm..1 MOhm, rppd 1 % 300 kOhm..1 MOhm,
+  rsil 5 % 1..10 kOhm, rsil 1 % 10 kOhm, rhigh 5 % 1 MOhm; 0.1 % empty. The op-amp offset (sigma 5.1 %) still rules out all of them.
+
+Rerun: `cd scripts && for s in nominal_cf noise_cf plot_cf; do python3 step10_impedance.py $s; done` (9 min on 4 cores).
 
 ## Files
 

@@ -516,3 +516,24 @@ Step 10 results (sims/out/step10_*.txt, report/fig/step10_*.png, REPORT.md "Step
   with .noise of the same circuit: agreement within 5 % at R0 = 1k..1M (0.6 s per run).
 - Total simulation time about 45 min wall clock on 4 cores (nominal 2 x ~20 min, MC ~8 min); over the TASK.md 30-min guideline,
   not stopped because the owner had approved the scope (100 MC runs). Stated here.
+
+## 2026-12-16 — Step 10b: rerun with feedback capacitors (owner: "Rerun with Cf")
+
+Change: CF across R1 (f1-m_h1), R9 (s_h1-u2m_h1), R8 (d_h1-u3m_h1), all three in each neuron.
+ASSUMPTION: CF = 0.1 pF, fixed for every R0, device and target: the value that made rhigh 5 %, 100 kOhm settle in
+`step10_diag_cf.py` (431 ns to 1 %). Not optimized per R0 (a TIA-style Cf ~ sqrt(C_in/(2 pi R_f GBW)) would shrink with R_f;
+a fixed 0.1 pF over-compensates at high R0: R1 CF = 100 ns at 1 MOhm, 2.3 tau).
+Not rerun: MC (Cf does not change the DC fixed point), opload, trnoise, size.
+
+Commands:
+
+```
+cd scripts
+python3 step10_impedance.py nominal_cf     # -> sims/step10/nom_cf/, sims/out/step10_nominal_cf.txt
+python3 step10_impedance.py noise_cf       # -> sims/step10/noise_cf/, sims/out/step10_noise_cf.txt
+python3 step10_impedance.py plot_cf        # -> sims/out/step10_summary_cf.txt, report/fig/step10_{accuracy,settling}_cf.png
+```
+
+Step 10b results (9 min 10 s wall clock): 189 transients; rppd and rhigh at 1 % / 5 % stable 1 kOhm..1 MOhm (exception rhigh 1 %,
+500 fF, 100..300 kOhm); all 0.1 % cases except rsil/rppd 1..3 kOhm and rsil above 10 kOhm still oscillate (body capacitance 1..35 pF per
+resistor). Fixed CF slows high R0: rppd 1 % ts1% 329 ns (10k) -> 5.4 us (1M). Window and numbers: sims/out/step10_summary_cf.txt, REPORT.md "Step 10b".

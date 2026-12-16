@@ -1,0 +1,49 @@
+* step10 rhigh T=0.01 R0=10000 CL=2e-13 opamp=ideal mm=False
+.lib cornerMOSlv.lib mos_tt
+.lib cornerRES.lib res_typ
+VDDO vddo 0 0.85
+VSSO vsso 0 -0.35
+* ideal op-amp: VCVS, gain 1e6, no pole, infinite input impedance, 0 Ohm output
+.subckt opamp_ideal inm inp out
+E1 out 0 inp inm 1e6
+.ends opamp_ideal
+Vg1 g1 0 DC 0.15 AC 1
+Vx_f1_h1_1 xa_h1_1 f1 0
+XRx_h1_1 xa_h1_1 xb_h1_1 vsso rhigh w=10.496u l=192.083u
+Vx_g1_h1_1 xb_h1_1 g1 0
+Vg2 g2 0 DC 0.075 AC 0
+Vx_f1_h1_2 xa_h1_2 f1 0
+XRx_h1_2 xa_h1_2 xb_h1_2 vsso rhigh w=10.496u l=192.083u
+Vx_g2_h1_2 xb_h1_2 g2 0
+Vg3 g3 0 DC 0.2 AC 0
+Vx_f1_h1_3 xa_h1_3 f1 0
+XRx_h1_3 xa_h1_3 xb_h1_3 vsso rhigh w=7.4216u l=271.265u
+Vx_g3_h1_3 xb_h1_3 g3 0
+* ---- neuron h1: R1=10000 R2..R8=20000 R9=20000 R10=20000 (R9/R10=1) C1=2.15016e-12 b=0.05 f=lin
+Vact_h1 a_h1 h_h1 0
+XU1_h1 f1 a_h1 m_h1 opamp_ideal 
+VR1_h1 f1 r1_h1 0
+XR1_h1 r1_h1 m_h1 vsso rhigh w=16.595u l=121.612u
+XU2_h1 u2m_h1 f1 s_h1 opamp_ideal 
+XR9_h1 s_h1 u2m_h1 vsso rhigh w=11.735u l=171.862u
+XR10_h1 u2m_h1 0 vsso rhigh w=11.735u l=171.862u
+Vb_h1 bs_h1 0 0.05
+XR3_h1 bs_h1 u3p_h1 vsso rhigh w=11.735u l=171.862u
+XR4_h1 s_h1 u3p_h1 vsso rhigh w=11.735u l=171.862u
+XR5_h1 u3p_h1 0 vsso rhigh w=11.735u l=171.862u
+XU3_h1 u3m_h1 u3p_h1 d_h1 opamp_ideal 
+XR6_h1 m_h1 u3m_h1 vsso rhigh w=11.735u l=171.862u
+XR7_h1 u3m_h1 0 vsso rhigh w=11.735u l=171.862u
+XR8_h1 d_h1 u3m_h1 vsso rhigh w=11.735u l=171.862u
+XR2_h1 d_h1 h_h1 vsso rhigh w=11.735u l=171.862u
+C1_h1 h_h1 0 2.15016e-12
+Cline f1 0 2e-13
+CF1 f1 m_h1 1e-13
+CF9 s_h1 u2m_h1 1e-13
+CF8 d_h1 u3m_h1 1e-13
+.control
+set numdgt=10
+op
+print v(h_h1)
+.endc
+.end
