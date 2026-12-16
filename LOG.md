@@ -156,3 +156,34 @@ Result (`sims/out/step3_{lin,tanh}_summary.txt`, `report/fig/step3_c1_c2.png`):
 - v(line) - f(h) = 2.6e-6 V is the finite-gain error of U1 (|m| / 1e6). The 1e-8 residuals are the print precision of `wrdata`.
 - C1 and C2 hold to numerical precision with ideal op-amps.
 - Note: with the paper's normalization (R1 = 1 Ohm, R_T = 1 Ohm) the crossbar current is of order 1 A.
+
+## 2026-12-16 — Step 4: C3, sweep of R9/R10
+
+Command: `cd scripts && python3 step4_c3.py` (netlists in `sims/step4/`, 14 runs).
+
+Setup: the step-3 neuron, but constant visible lines g = [0.6, 0.3, 0.8] V, b = 0.2 V, so sum xi g + b = 1.000 V.
+R10 = 10 kOhm fixed, R9 = (1+eps) * 1.75 * 10 kOhm, eps = -10, -5, -1, 0, +1, +5, +10 %. Activations `lin` and `tanh`.
+Per run: `.ic v(h_h1)=0`, `tran 0.5m 1.5`, then `op`. tau fit: least squares of ln|1 - h/h(1.5 s)| vs t for 5 ms < t < 500 ms.
+
+Prediction (my derivation from Eq. (26) with R3..R8 equal; S = R1 * sum xi = 1.75, k = R9/R10 = (1+eps) S):
+R2 C1 dh/dt = sum xi g + b + eps S f(h) - h. Linear f: h* = 1.0 V / (1 - eps S), tau = R2 C1 / (1 - eps S).
+
+Result (`sims/out/step4_summary.txt`, `report/fig/step4_c3_sweep.png`):
+
+| eps | R9/R10 | h* lin (sim) | h* lin (pred) | tau lin fit / pred [ms] | h* tanh (sim) |
+|---|---|---|---|---|---|
+| -10 % | 1.5750 | 0.85106 | 0.85106 | 85.11 / 85.11 | 0.87666 |
+| -5 % | 1.6625 | 0.91953 | 0.91954 | 91.95 / 91.95 | 0.93583 |
+| -1 % | 1.7325 | 0.98279 | 0.98280 | 98.28 / 98.28 | 0.98676 |
+| 0 | 1.7500 | 0.99999 | 1.00000 | 100.00 / 100.00 | 0.99999 |
+| +1 % | 1.7675 | 1.01780 | 1.01781 | 101.78 / 101.78 | 1.01342 |
+| +5 % | 1.8375 | 1.09588 | 1.09589 | 109.59 / 109.59 | 1.06904 |
+| +10 % | 1.9250 | 1.21210 | 1.21212 | 121.20 / 121.21 | 1.14267 |
+
+- C3 confirmed: at eps = 0 the fixed point is sum xi g + b to 1e-5 (finite gain 1e6) and the self-term is cancelled.
+- A ratio error eps leaves a residual self-feedback eps*S*f(h). Fixed-point error is about S*eps (here 1.75 % per 1 %),
+  so the sensitivity grows with the row conductance sum. The loop becomes unstable when eps*S >= 1 (k >= S + 1).
+- tanh: residual eps*S*tanh(h) is smaller because |tanh(h)| < |h|; the tau "prediction" for tanh is the small-signal value at h*,
+  the fit is large-signal, hence up to 1 % difference.
+
+Assumption: "R9/R10 = sum xi" is read as R9/R10 = R1 * sum xi (dimensionless; numerically equal for R1 = 1 Ohm as in Table 1).

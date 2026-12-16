@@ -1,0 +1,43 @@
+* step4 C3 sweep eps=+0.05 activation tanh
+* ideal op-amp: VCVS, gain 1e6, no pole, infinite input impedance, 0 Ohm output
+.subckt opamp_ideal inm inp out
+E1 out 0 inp inm 1e6
+.ends opamp_ideal
+Vg1 g1 0 0.6
+Vx_f1_h1_1 xa_h1_1 f1 0
+Rx_h1_1 xa_h1_1 xb_h1_1 2
+Vx_g1_h1_1 xb_h1_1 g1 0
+Vg2 g2 0 0.3
+Vx_f1_h1_2 xa_h1_2 f1 0
+Rx_h1_2 xa_h1_2 xb_h1_2 1
+Vx_g2_h1_2 xb_h1_2 g2 0
+Vg3 g3 0 0.8
+Vx_f1_h1_3 xa_h1_3 f1 0
+Rx_h1_3 xa_h1_3 xb_h1_3 4
+Vx_g3_h1_3 xb_h1_3 g3 0
+* ---- neuron h1: R1=1 R2..R8=10000 R9=18375 R10=10000 (R9/R10=1.8375) C1=1e-05 b=0.2 f=tanh(x)
+Bact_h1 a_h1 0 V = tanh(v(h_h1))
+XU1_h1 f1 a_h1 m_h1 opamp_ideal 
+VR1_h1 f1 r1_h1 0
+R1_h1 r1_h1 m_h1 1
+XU2_h1 u2m_h1 f1 s_h1 opamp_ideal 
+R9_h1 s_h1 u2m_h1 18375
+R10_h1 u2m_h1 0 10000
+Vb_h1 bs_h1 0 0.2
+R3_h1 bs_h1 u3p_h1 10000
+R4_h1 s_h1 u3p_h1 10000
+R5_h1 u3p_h1 0 10000
+XU3_h1 u3m_h1 u3p_h1 d_h1 opamp_ideal 
+R6_h1 m_h1 u3m_h1 10000
+R7_h1 u3m_h1 0 10000
+R8_h1 d_h1 u3m_h1 10000
+R2_h1 d_h1 h_h1 10000
+C1_h1 h_h1 0 1e-05
+.ic v(h_h1)=0
+.control
+tran 0.5m 1.5
+wrdata /home/user/dense-am-analog/sims/out/step4_tanh_p05.0.txt v(h_h1)
+op
+print v(h_h1) > /home/user/dense-am-analog/sims/out/step4_tanh_p05.0_op.txt
+.endc
+.end
