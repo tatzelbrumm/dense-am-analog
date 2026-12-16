@@ -1,0 +1,47 @@
+* step9_neuron_sp_k30: tau = 1.2901e-07 s, op-amp model sp
+.lib cornerMOSlv.lib mos_tt
+VDDO vddo 0 0.85
+VSSO vsso 0 -0.35
+* single-pole op-amp: gm = Aol into 1 Ohm || Cp (pole fp = GBW/Aol), then ideal unity buffer (0 Ohm output)
+.subckt opamp_sp inm inp out Aol=1e5 GBW=10Meg
+G1 0 x inp inm {Aol}
+Rp x 0 1
+Cp x 0 {Aol/(6.283185307179586*GBW)}
+E1 out 0 x 0 1
+.ends opamp_sp
+Vg1 g1 0 PWL(0 0 3.44026e-07 0 3.44226e-07 0.15)
+Vx_f1_h1_1 xa_h1_1 f1 0
+Rx_h1_1 xa_h1_1 xb_h1_1 25000
+Vx_g1_h1_1 xb_h1_1 g1 0
+Vg2 g2 0 PWL(0 0 3.44026e-07 0 3.44226e-07 0.075)
+Vx_f1_h1_2 xa_h1_2 f1 0
+Rx_h1_2 xa_h1_2 xb_h1_2 25000
+Vx_g2_h1_2 xb_h1_2 g2 0
+Vg3 g3 0 PWL(0 0 3.44026e-07 0 3.44226e-07 0.2)
+Vx_f1_h1_3 xa_h1_3 f1 0
+Rx_h1_3 xa_h1_3 xb_h1_3 50000
+Vx_g3_h1_3 xb_h1_3 g3 0
+* ---- neuron h1: R1=10000 R2..R8=20000 R9=20000 R10=20000 (R9/R10=1) C1=6.45048e-12 b=0.05 f=lin
+Vact_h1 a_h1 h_h1 0
+XU1_h1 f1 a_h1 m_h1 opamp_sp Aol=207.5 GBW=3.701e+07
+VR1_h1 f1 r1_h1 0
+R1_h1 r1_h1 m_h1 10000
+XU2_h1 u2m_h1 f1 s_h1 opamp_sp Aol=207.5 GBW=3.701e+07
+R9_h1 s_h1 u2m_h1 20000
+R10_h1 u2m_h1 0 20000
+Vb_h1 bs_h1 0 0.05
+R3_h1 bs_h1 u3p_h1 20000
+R4_h1 s_h1 u3p_h1 20000
+R5_h1 u3p_h1 0 20000
+XU3_h1 u3m_h1 u3p_h1 d_h1 opamp_sp Aol=207.5 GBW=3.701e+07
+R6_h1 m_h1 u3m_h1 20000
+R7_h1 u3m_h1 0 20000
+R8_h1 d_h1 u3m_h1 20000
+R2_h1 d_h1 h_h1 20000
+C1_h1 h_h1 0 6.45048e-12
+.options reltol=1e-5
+.control
+tran 3.44e-10 6.88052e-06 0 3.44e-10
+wrdata /home/user/dense-am-analog/sims/out/step9_neuron_sp_k30.txt v(h_h1) v(f1) v(m_h1) v(s_h1) v(d_h1)
+.endc
+.end

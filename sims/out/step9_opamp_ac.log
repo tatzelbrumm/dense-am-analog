@@ -1,0 +1,28 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: * step9 op-amp open-loop ac
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+v(out) = 8.904851e-05
+v(inm) = 8.904851e-05
+v(xa.x1) = 6.662702e-02
+v(xa.x2) = 6.930769e-02
+v(xa.tail) = 4.973503e-01
+v(xa.vbp) = 3.606143e-01
+i(vddo) = -2.05169e-04
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 451
+Note: Simulation executed from .control section 
+Note: Starting dynamic gmin stepping
+Note: Dynamic gmin stepping completed
+Note: Starting dynamic gmin stepping
+Note: Dynamic gmin stepping completed

@@ -1,0 +1,30 @@
+* step9 device characterization: sg13_lv_nmos / sg13_lv_pmos W = 1 um, L = 0.13, 0.25, 0.5, 1 um, |V_DS| = 0.6 V, 27 degC
+.lib cornerMOSlv.lib mos_tt
+.temp 27
+VGN gn 0 0
+VDN dn 0 0.6
+XN1 dn gn 0 0 sg13_lv_nmos w=1u l=0.13u
+VDN2 dn2 0 0.6
+XN2 dn2 gn 0 0 sg13_lv_nmos w=1u l=0.25u
+VDN3 dn3 0 0.6
+XN3 dn3 gn 0 0 sg13_lv_nmos w=1u l=0.5u
+VDN4 dn4 0 0.6
+XN4 dn4 gn 0 0 sg13_lv_nmos w=1u l=1u
+VDD vdd 0 1.2
+VGP gp 0 1.2
+VDP dp 0 0.6
+XP1 dp gp vdd vdd sg13_lv_pmos w=1u l=0.13u
+VDP2 dp2 0 0.6
+XP2 dp2 gp vdd vdd sg13_lv_pmos w=1u l=0.25u
+VDP3 dp3 0 0.6
+XP3 dp3 gp vdd vdd sg13_lv_pmos w=1u l=0.5u
+VDP4 dp4 0 0.6
+XP4 dp4 gp vdd vdd sg13_lv_pmos w=1u l=1u
+.control
+dc VGN 0 1.2 5m
+wrdata ../out/step9_char_nmos.txt i(VDN) i(VDN2) i(VDN3) i(VDN4)
+reset
+dc VGP 1.2 0 -5m
+wrdata ../out/step9_char_pmos.txt i(VDP) i(VDP2) i(VDP3) i(VDP4)
+.endc
+.end

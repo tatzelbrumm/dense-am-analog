@@ -1,0 +1,6 @@
+DC open-loop gain A0 = 207.5 (46.3 dB), f_-3dB = 1.82e+05 Hz
+unity-gain frequency (GBW) = 37.01 MHz, phase margin = 88.5 deg
+slew rate (unity-gain buffer, 0.3 V step) = +90.3 / -82.7 V/us
+1% settling: rising 21.5 ns, falling 19.2 ns; buffer output at 0.3 V input = 0.29919 V, at 0 V = 0.00009 V
+operating point: v(out) = 8.904851e-05; v(xa.x2) = 6.930769e-02; v(xa.tail) = 4.973503e-01; i(vddo) = -2.05169e-04; 
+unity-gain buffer, R_L = 6.7 kOhm: d(out)/d(in) > 0.95 for input -0.232 .. +0.744 V rel. V_REF (0.118 .. 1.094 V above VSS); |out - in| at in = 0, +0.2 V: 8.90e-05, 6.61e-04 V

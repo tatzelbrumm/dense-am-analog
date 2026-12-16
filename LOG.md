@@ -359,3 +359,53 @@ scripts/run_all.sh     # 19 s; all tracked outputs reproduced unchanged (git sta
 ```
 
 Result: `report/REPORT.md` (verdicts C1-C6, step 8), `scripts/run_all.sh` (reruns steps 0, 2-8, and step 9 if `scripts/step9_cmos.py` exists).
+
+## 2026-12-16 — Step 9 (optional): SG13G2 transistor-level op-amp in one hidden neuron
+
+Commands:
+
+```
+cd sims/step9 && ngspice -b char_mos.cir      # sg13_lv_nmos/pmos I_D(V_GS), W = 1 um, L = 0.13/0.25/0.5/1 um, |V_DS| = 0.6 V
+cd scripts && python3 step9_char.py           # op-amp AC, step, DC sweep -> sims/out/step9_opamp_summary.txt, report/fig/step9_opamp.png
+cd scripts && python3 step9_cmos.py           # neuron, 3 op-amp models x 4 tau -> sims/out/step9_summary.txt, report/fig/step9_neuron.png
+```
+
+Device data used for sizing (tt, 27 degC, L = 0.5 um): NMOS gm/Id = 15 at V_GS = 0.36 V, 3.1 uA/um; gm/Id = 10 at 0.455 V, 9.8 uA/um.
+PMOS gm/Id = 15 at |V_GS| = 0.45 V, 1.05 uA/um; gm/Id = 10 at 0.535 V, 2.9 uA/um.
+
+Finding: in this PDK version the single-finger current density depends on finger width. At V_SG = 0.5 V, L = 0.5 um, |V_DS| = 0.6 V,
+PMOS: 2.02 / 1.92 / 1.78 / 1.17 / 0.068 uA/um at W = 1 / 2 / 10 / 20 / 40 um; NMOS (V_GS = 0.5 V): 14.8 .. 27.1 uA/um for W = 1 .. 40 um.
+With `ng` (w = total width), the density equals that of one finger of w/ng (w = 20u ng = 10 gives exactly the W = 2 um value).
+Iteration 0 used single fingers up to 90 um: the 150 uA output stage carried 0.5 uA and the gain was 16 dB. All devices now use 2 um fingers.
+
+Sizing choices (`scripts/cmos_opamp.py`), two-stage Miller, PMOS input pair (input CM range down to below V_REF):
+
+- Supply 1.2 V: node 0 = V_REF, `vddo` = +0.85 V, `vsso` = -0.35 V (global nodes). V_REF = 0.35 V above VSS because a PMOS pair
+  limits the upper CM. Bulks: NMOS to vsso, PMOS to vddo. Bias: ideal 10 uA sink per op-amp into a PMOS diode (assumption: ideal bias current).
+- MPB 6u/0.5u (diode, 10 uA), MPT 24u/0.5u (tail, 40 uA), MP1/MP2 40u/1u (20 uA each, gm/Id ~ 15), MN3/MN4 4u/1u (mirror),
+  MN5 32u/1u (8 x MN4, ~160 uA), MP7 90u/0.5u (15 x bias, 150 uA), Cc = 1 pF, Rz = 1.5 kOhm. All with 2 um fingers.
+- Targets: GBW = gm1/(2 pi Cc) ~ 48 MHz, SR = 40 uA / 1 pF = 40 V/us.
+- Iteration 1 (L = 0.5 um in the first stage, W1 = 20u, W3 = 2u, W5 = 16u): A0 = 43.2 dB, GBW = 36.5 MHz. First-stage L raised to 1 um.
+
+Op-amp result (load 6.7 kOhm || 0.1 pF = U1's load R1 || R6; `sims/out/step9_opamp_summary.txt`):
+A0 = 207.5 (46.3 dB, limited by the resistive load on stage 2), f_-3dB = 182 kHz, GBW = 37.0 MHz, PM = 88.5 deg,
+SR +90 / -83 V/us (max dV/dt in a 0.3 V buffer step), 1 % settling of a 0.3 V buffer step 21.5 / 19.2 ns,
+input range with buffer gain > 0.95: -0.23 .. +0.74 V rel. V_REF. Supply current 205 uA.
+(An earlier PM printout of 275 deg was a sign error in my evaluation: the stimulus enters inm, so v(out)/v(ac) = -A. Fixed.)
+
+Neuron (`scripts/step9_cmos.py`): R1 = 10 kOhm, crossbar 25k / 25k / 50k (xi' = R1/R = [0.4, 0.4, 0.2], S = 1), R2..R8 = R10 = R9 = 20 kOhm,
+C1 = tau / 20 kOhm, linear f. Stimulus = step 8 x 0.25 (swing): g 0 -> [0.15, 0.075, 0.2] V, b = 0.05 V, target h = 0.18 V.
+tau = k / (2 pi * 37.0 MHz), k = 1, 3, 10, 30. Op-amp models: `cmos`, `sp` (step 8 model with Aol = 207.5, GBW = 37.0 MHz), `ideal`.
+
+| k | tau [ns] | t_s(1 %) cmos / sp / ideal [ns] | t_s(0.1 %) cmos / sp [ns] | final error cmos / sp (rel. to step) |
+|---|---|---|---|---|
+| 1 | 4.3 | 168.4 / 175.6 / 19.9 | 252.6 / 269.9 | -1.35 % / -4.48 % |
+| 3 | 12.9 | 193.6 / 202.1 / 59.6 | 292.2 / 307.6 | -1.35 % / -4.48 % |
+| 10 | 43.0 | 312.2 / 312.9 / 198.2 | 466.6 / 468.9 | -1.35 % / -4.48 % |
+| 30 | 129.0 | 693.9 / 682.0 / 594.4 | 1036.2 / 1018.8 | -1.35 % / -4.48 % |
+
+- Settling of the transistor-level neuron agrees with the single-pole model within 5 % (1 % criterion) for all four tau.
+  The step-8 mechanism (self-term mismatch near GBW) carries over: floor ~170 ns at GBW = 37 MHz (6.5/GBW = 176 ns predicted).
+- Static error: cmos -1.35 %, sp -4.48 %. The sp model uses the 6.7 kOhm-load gain (207.5) for all three op-amps; U2 and U3
+  see lighter loads in the neuron and so have more gain. At k = 1 the cmos response shows a small ringing (30-60 ns) not present in sp.
+- All node voltages stay within -0.03 .. +0.36 V rel. V_REF, inside the op-amp's input and output range.

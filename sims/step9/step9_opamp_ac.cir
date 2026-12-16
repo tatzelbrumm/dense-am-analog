@@ -1,0 +1,35 @@
+* step9 op-amp open-loop AC
+.lib cornerMOSlv.lib mos_tt
+VDDO vddo 0 0.85
+VSSO vsso 0 -0.35
+* two-stage Miller op-amp, SG13G2 LV MOS (see scripts/cmos_opamp.py)
+.global vddo vsso
+.subckt opamp_cmos inm inp out
+IB vbp vsso 1e-05
+XMPB vbp vbp vddo vddo sg13_lv_pmos w=6u l=0.5u ng=3
+XMPT tail vbp vddo vddo sg13_lv_pmos w=24u l=0.5u ng=12
+XMP1 x1 inm tail vddo sg13_lv_pmos w=40u l=1.0u ng=20
+XMP2 x2 inp tail vddo sg13_lv_pmos w=40u l=1.0u ng=20
+XMN3 x1 x1 vsso vsso sg13_lv_nmos w=4u l=1.0u ng=2
+XMN4 x2 x1 vsso vsso sg13_lv_nmos w=4u l=1.0u ng=2
+XMN5 out x2 vsso vsso sg13_lv_nmos w=32u l=1.0u ng=16
+XMP7 out vbp vddo vddo sg13_lv_pmos w=90u l=0.5u ng=45
+CC x2 zc 1e-12
+RZ zc out 1500
+.ends opamp_cmos
+
+Vinp inp 0 0
+XA inm inp out opamp_cmos
+LFB out inm 1G
+CIN inm acin 1
+VAC acin 0 DC 0 AC 1
+RL out 0 6.7k
+CL out 0 0.1p
+.control
+op
+print v(out) v(inm) v(xa.x1) v(xa.x2) v(xa.tail) v(xa.vbp) i(VDDO)
+print v(out) v(xa.x2) v(xa.tail) i(VDDO) > /home/user/dense-am-analog/sims/out/step9_opamp_op.txt
+ac dec 50 10 10G
+wrdata /home/user/dense-am-analog/sims/out/step9_opamp_ac.txt v(out)
+.endc
+.end

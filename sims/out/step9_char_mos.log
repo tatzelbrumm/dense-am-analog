@@ -1,0 +1,21 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: * step9 device characterization: sg13_lv_nmos / sg13_lv_pmos w = 1 um, l = 0.13, 0.25, 0.5, 1 um, |v_ds| = 0.6 v, 27 degc
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 241
+Reset re-loads circuit * step9 device characterization: sg13_lv_nmos / sg13_lv_pmos w = 1 um, l = 0.13, 0.25, 0.5, 1 um, |v_ds| = 0.6 v, 27 degc
+
+Circuit: * step9 device characterization: sg13_lv_nmos / sg13_lv_pmos w = 1 um, l = 0.13, 0.25, 0.5, 1 um, |v_ds| = 0.6 v, 27 degc
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+ Reference value :  9.40000e-01
+No. of Data Rows : 241
+Note: Simulation executed from .control section 
