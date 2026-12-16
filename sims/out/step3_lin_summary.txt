@@ -1,0 +1,8 @@
+activation lin, 2008 time points, t = 0..1 s
+max|v(f1) - f(h)|            = 2.590e-06 V
+max|m - (f - R1*J_R1)|        = 1.000e-08 V
+max|J_R1 - J_crossbar|        = 9.200e-09 A   (KCL at U1-: input current)
+max|J_R1 - sum xi(g - f)|     = 1.325e-08 A
+range J_R1                    = [-1.5213, 0.8459] A
+range m                       = [-0.8000, 2.5863] V
+range f line                  = [0.0000, 1.1556] V

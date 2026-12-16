@@ -124,3 +124,35 @@ Result (`sims/out/step2_ngspice.log`, `sims/out/step2_op.txt`, `sims/out/step2_t
 - The op-amp loops themselves are stable with this pin order (a reversed U2 or U3 would diverge on the 1/GBW time scale, not on R2 C1).
 
 Assumptions: values as listed above; single-pole op-amp model as listed (LTspice's actual `opamp.sub` not available, its body is assumed equivalent).
+
+## 2026-12-16 — Step 3: C1 and C2
+
+Command: `cd scripts && python3 step3_c1_c2.py` (writes `sims/step3/step3_{lin,tanh}.cir`, runs `ngspice -b` there).
+
+Testbench (all values chosen here):
+
+- Harness: `scripts/common.py` (run ngspice, read `wrdata`), `scripts/neuron.py` (Fig. 7 neuron, figure designators,
+  element names suffixed with the neuron tag, e.g. `R9_h1`; op-amp pin order inverting, non-inverting, output).
+- Ideal op-amp = `E1 out 0 inp inm 1e6` (VCVS, gain 1e6, no pole, no input current, 0 Ohm output).
+- Hidden neuron h1, line node `f1`. R1 = 1 Ohm, R2..R8 = 10 kOhm, C1 = 10 uF (Table 1 values). b = 0.2 V.
+- 3 crossbar resistors to 3 visible lines g1..g3. xi = [0.5, 1.0, 0.25] S -> R = 2, 1, 4 Ohm. R9/R10 = R1*sum(xi) = 1.75
+  (R9 = 17.5 kOhm, R10 = 10 kOhm).
+- Visible lines = ideal voltage sources `SIN(0.6 0.3 3)`, `SIN(0.3 0.4 7)`, `SIN(0.8 0.2 11)` (offset V, amplitude V, Hz).
+  Assumption: a visible neuron holds its line at g_i through its own U1, so an ideal source is what the hidden neuron sees.
+- Activation: `lin` (wire, as in the paper's netlist) and `tanh` (B-source `V = tanh(v(h_h1))`).
+- Ammeters: 0 V source in series with R1 (`VR1_h1`, f1 -> R1 -> m), and with every crossbar resistor (`Vx_f1_h1_i`, into f1).
+- `.ic v(h_h1)=0`, `tran 0.5m 1`.
+
+Result (`sims/out/step3_{lin,tanh}_summary.txt`, `report/fig/step3_c1_c2.png`):
+
+| Quantity | lin | tanh |
+|---|---|---|
+| max abs(v(f1) - f(h)) | 2.6e-6 V | 1.8e-6 V |
+| max abs(m - (f - R1*J)) | 1.0e-8 V | 9.0e-9 V |
+| max abs(J_R1 - J_crossbar) (current into U1-) | 9.2e-9 A | 5.8e-9 A |
+| max abs(J_R1 - sum xi (g - f)) | 1.3e-8 A | 5.7e-9 A |
+| range of J | -1.52 .. 0.85 A | -1.07 .. 0.85 A |
+
+- v(line) - f(h) = 2.6e-6 V is the finite-gain error of U1 (|m| / 1e6). The 1e-8 residuals are the print precision of `wrdata`.
+- C1 and C2 hold to numerical precision with ideal op-amps.
+- Note: with the paper's normalization (R1 = 1 Ohm, R_T = 1 Ohm) the crossbar current is of order 1 A.
