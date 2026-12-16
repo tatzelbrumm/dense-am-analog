@@ -1,0 +1,13 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: * smoke test: sg13_lv_nmos w=1u l=0.13u, v_gs=0.6 v, v_ds=1.2 v, 27 degc
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+id = 2.402225e-05
+Note: Simulation executed from .control section 

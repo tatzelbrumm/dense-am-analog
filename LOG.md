@@ -347,3 +347,15 @@ Result (`sims/out/step8_summary.txt`, `report/fig/step8_gbw.png`):
   (64.7 ns at 100 MHz, S = 1). Slew rate and output current limits (paper Eqs. (55)-(57)) are not modeled.
 
 Assumptions: single-pole op-amp with ideal output buffer; no slew-rate limit; no parasitic capacitance on crossbar lines; one hidden neuron with ideal visible sources (not a full network).
+
+## 2026-12-16 — Report and rerun script
+
+Commands:
+
+```
+pdftoppm -png -r 110 paper/src/unpacked/circuits/hidden_neuron_with_bias_labeled.pdf report/fig/paper_fig7_neuron
+pdftoppm -png -r 90  paper/src/unpacked/circuits/softmax_hidden.pdf report/fig/paper_fig8_softmax
+scripts/run_all.sh     # 19 s; all tracked outputs reproduced unchanged (git status showed only new files)
+```
+
+Result: `report/REPORT.md` (verdicts C1-C6, step 8), `scripts/run_all.sh` (reruns steps 0, 2-8, and step 9 if `scripts/step9_cmos.py` exists).
