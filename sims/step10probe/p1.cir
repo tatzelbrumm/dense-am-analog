@@ -1,0 +1,18 @@
+probe seed 1
+.lib cornerRES.lib res_typ_mismatch
+.options seed=1
+V1 a 0 1
+XR1 a 0 sub rsil w=2u l=20u mm_ok=1
+XR2 a 0 sub rsil w=2u l=20u mm_ok=1
+XR3 a 0 sub rhigh w=2u l=20u mm_ok=1
+XR4 a 0 sub rppd w=2u l=20u mm_ok=1
+XR5 a 0 sub rhigh w=2u l=20u
+Vs sub 0 0
+.control
+op
+print 1/@n.xr1.nr1[i] 
+let r1=1/i(v1)
+print v(a)
+show n.xr1.nr1 n.xr3.nr1 n.xr4.nr1 n.xr5.nr1
+.endc
+.end

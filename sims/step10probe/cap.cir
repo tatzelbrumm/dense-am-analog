@@ -1,0 +1,13 @@
+cap probe: 100 um x 10 um resistor of each kind, terminals 1 and 2 shorted together (AC source), bn to ground
+.lib cornerRES.lib res_typ
+V1 a 0 dc 0 ac 1
+XR1 a a 0 rsil  w=10u l=100u
+V2 b 0 dc 0 ac 1
+XR2 b b 0 rppd  w=10u l=100u
+V3 c 0 dc 0 ac 1
+XR3 c c 0 rhigh w=10u l=100u
+.control
+ac lin 1 1Meg 1Meg
+print abs(i(v1))/(2*pi*1e6) abs(i(v2))/(2*pi*1e6) abs(i(v3))/(2*pi*1e6)
+.endc
+.end

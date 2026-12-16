@@ -463,3 +463,42 @@ git rm -r sudelbuecher                                          # on claude/opti
 
 Also: `CLAUDE.md` (this branch) got a "Where the record lives" section pointing to `sudel_buecher`, as in claude-cloud-config's `CLAUDE.md`.
 This is an edit to the owner's standing-instructions file; revert it if unwanted.
+
+## 2026-12-16 — Step 10: impedance-window study (owner's choices)
+
+Owner's answers to the six choices of `sudel_buecher:sudelbuecher/notes/2026-12-16_impedance_window_study_proposal.md`:
+targets 0.1 / 1 / 5 %; PDK passives for R1..R10 and the crossbar (rsil, rppd, rhigh); C_line 50 / 200 / 500 fF (my
+suggestion); Monte Carlo 100 runs; transient noise if possible.
+
+Probe (sims/step10probe/, by hand):
+- `.options seed=N` gives a new local-mismatch draw per ngspice run (res_typ_mismatch, mm_ok=1); without mm_ok, nsmm = 0.
+- Mismatch law fitted from 6 geometries x 300 seeds (`python3 mc2.py`): sigma(dR/R) = A/sqrt(W L), A = 5.22 (rhigh),
+  1.99 (rppd), 1.67 (rsil) %um; equals the library `rsh_*_mm`; w and l terms negligible.
+- Body capacitance (`cap.cir`, 10 x 100 um, terminals shorted, AC 1 MHz): 96.3 fF for all three types -> 0.09 fF/um^2
+  + 0.025 fF/um per side perimeter (model parameters cax, cpx; identical for rsil/rppd/rhigh in this PDK version).
+- trnoise calibration (`tn.cir`): one-sided PSD S = 2 NT NA^2 (RC variance 5.08e-9 V^2 vs 5.00e-9 expected).
+
+Script: `scripts/step10_impedance.py` (stages size, opload, nominal, mc, noise, trnoise). Chosen values (all stated in the
+docstring): R1 = R0, crossbar R0/xi' (xi' = 0.4, 0.4, 0.2; S = 1), R2..R10 = 2 R0; R0 = 1k, 3k, 10k, 30k, 100k, 300k, 1M;
+tau = R2 C1 = 10 tau_GBW = 43.0 ns, C1 ideal (ASSUMPTION; C1 does not enter the fixed point); step 9 op-amp and stimulus;
+resistor bulk terminal bn -> vsso (substrate); 27 degC; tt. Sizing rule (ASSUMPTION, checked by MC): per-resistor
+sigma = target/9; minimum area (A/sigma)^2 with L/W = R/Rsh, W >= 0.5 um (ASSUMPTION: minimum width = subckt default);
+L corrected twice from simulated r_dc at 10 mV. Settling metric: |h - h_end| <= x * 0.13 V step; error = (h_end - 0.18 V)/0.13 V.
+Transient window 80 tau, extended x10 up to twice if still drifting; "oscillating" if the last 10 % is not monotone.
+
+Commands:
+
+```
+cd scripts
+python3 step10_impedance.py size       # 252 geometries -> sims/out/step10_geometry.txt
+python3 step10_impedance.py opload     # -> sims/out/step10_opload.txt
+python3 step10_impedance.py nominal; python3 step10_impedance.py mc; python3 step10_impedance.py noise; python3 step10_impedance.py trnoise
+```
+
+First results:
+- Op-amp open-loop DC gain vs load: 599 (1 GOhm), 265 (10 kOhm), 115 (3 kOhm), 44 (1 kOhm, cannot reach +0.18 V).
+- rhigh, 0.1 %, R0 = 1 MOhm: each resistor 0.2 mm^2, 19 pF body capacitance vs C1 = 21.5 fF -> slow oscillation
+  (~10 kHz, +-0.013 V around 0.184 V). First run with 4 window extensions was stopped by hand (would have run > 10 min);
+  oscillation detection added.
+- Two bugs fixed before the sweep: op-amp RZ (1.5 kOhm) was being replaced by a PDK resistor (substitution regex now
+  only matches R<n>_h1 and Rx_h1_<i>); `echo` of v(h_h1) had 6 digits -> `print` with numdgt=10.

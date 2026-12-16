@@ -1,0 +1,14 @@
+trnoise calibration: white source NA=1 mV, NT=0.1 ns into R=1k, C=10 pF -> expect var = S/(4RC) with S = 2*NT*NA^2
+Vn a 0 dc 0 trnoise(1m 0.1n 0 0)
+R1 a b 1k
+C1 b 0 10p
+.control
+tran 0.1n 40u
+linearize v(b)
+let x = v(b)[2000,length(v(b))-1]
+let m = mean(x)
+let va = mean((x-m)*(x-m))
+print va
+print 2*0.1e-9*1e-6/(4*1e3*10e-12)
+.endc
+.end

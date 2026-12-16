@@ -1,0 +1,60 @@
+         wd                     0                     0                     0
+         a1             2.086e-11             2.086e-11             2.086e-11
+         p1             2.286e-05             2.286e-05             2.286e-05
+         c1                     1                     1                     1
+         a2             2.086e-11             2.086e-11             2.086e-11
+         p2             2.286e-05             2.286e-05             2.286e-05
+         c2                     1                     1                     1
+      trise                     0                     0                     0
+   nsmm_rsh                     0              0.249769             -0.819532
+     nsmm_w                     0                0.7956              -1.84374
+     nsmm_l                     0             -0.648006              0.707709
+   sw_noise                     1                     1                     1
+      sw_et                     0                     0                     0
+     sw_lin                     0                     0                     0
+    sw_mman                     1                     1                     1
+          v                    -1                    -1                    -1
+      ibody          -7.16455e-05          -0.000380583          -7.19567e-05
+      power           7.16455e-05           0.000380583           7.19567e-05
+    leff_um                    20               19.9973               20.0045
+    weff_um                  1.96               2.00707               1.95629
+         r0               13833.7               2584.34               13773.5
+       r_dc               13957.6               2627.55               13897.3
+       r_ac               13863.8               2593.57               13803.5
+        rth               3048.78               3048.78               3048.78
+        cth             2.376e-11             2.376e-11             2.376e-11
+      dt_et                     0                     0                     0
+ r3_cmc: A simulator independent device loaded with OSDI
+     device             n.xr1.nr1
+      model         xr1:rmod_rsil
+   _mfactor                     1
+          m                     1
+          w                 2e-06
+          l                 2e-05
+         wd                     0
+         a1             2.086e-11
+         p1             2.286e-05
+         c1                     1
+         a2             2.086e-11
+         p2             2.286e-05
+         c2                     1
+      trise                     0
+   nsmm_rsh              -1.13966
+     nsmm_w              0.904076
+     nsmm_l               1.10402
+   sw_noise                     1
+      sw_et                     0
+     sw_lin                     0
+    sw_mman                     1
+          v                    -1
+      ibody            -0.0135294
+      power             0.0135294
+    leff_um               20.0047
+    weff_um               2.01121
+         r0               69.1936
+       r_dc               73.9134
+       r_ac                91.354
+        rth               3048.78
+        cth             2.376e-11
+      dt_et                     0
+Note: Simulation executed from .control section 
