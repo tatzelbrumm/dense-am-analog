@@ -187,3 +187,35 @@ Result (`sims/out/step4_summary.txt`, `report/fig/step4_c3_sweep.png`):
   the fit is large-signal, hence up to 1 % difference.
 
 Assumption: "R9/R10 = sum xi" is read as R9/R10 = R1 * sum xi (dimensionless; numerically equal for R1 = 1 Ohm as in Table 1).
+
+## 2026-12-16 — Step 5: C4, time constant and fixed point
+
+Command: `cd scripts && python3 step5_c4.py` (netlists `sims/step5/step5_{A,B,C,D}.cir`).
+
+Setup: step-3 neuron, xi = [0.5, 1, 0.25] S, b = 0.2 V, ideal op-amps. Visible lines piecewise constant:
+g = [0.6, 0.3, 0.8] V for 0 <= t < 1 s, g = [-0.2, 0.5, 0.4] V after (1 us edge). `.ic v(h_h1)=0`, `.options reltol=1e-6`,
+`tran 0.2m 2 0 0.2m`. R9 = R10 * R1 * sum(xi) in every case.
+
+| Case | R1 | R2 | C1 | f | Purpose |
+|---|---|---|---|---|---|
+| A | 1 Ohm | 10 kOhm | 10 uF | lin | baseline, Table 1 values |
+| B | 1 Ohm | 10 kOhm | 10 uF | tanh | f must drop out |
+| C | 1 Ohm | 47 kOhm | 1 uF | lin | R2 != R3..R8 (R2 is not in the equal-R condition) |
+| D | 2 Ohm | 10 kOhm | 10 uF | lin | R1 normalization of xi |
+
+Fit: per segment, h = h_inf + A exp(-(t-t0)/tau); golden-section search on tau, linear least squares for h_inf, A.
+
+Result (`sims/out/step5_summary.txt`, `report/fig/step5_c4.png`):
+
+| Case/seg | R2C1 [ms] | tau fit [ms] | h_inf fit [V] | sum xi g + b [V] | sum R1 xi g + b [V] |
+|---|---|---|---|---|---|
+| A1 / A2 | 100 | 99.9992 / 99.9992 | 0.999989 / 0.699993 | 1.0 / 0.7 | 1.0 / 0.7 |
+| B1 / B2 | 100 | 99.9995 / 99.9995 | 0.999991 / 0.699993 | 1.0 / 0.7 | 1.0 / 0.7 |
+| C1 / C2 | 47 | 46.9996 / 46.9996 | 0.999989 / 0.699993 | 1.0 / 0.7 | 1.0 / 0.7 |
+| D1 / D2 | 100 | 99.9979 / 99.9979 | 1.799958 / 1.199972 | 1.0 / 0.7 | 1.8 / 1.2 |
+
+- tau = R2 C1 within 2.1e-5 relative; fixed point within 42 uV (finite gain 1e6). Fit RMS residual <= 4.5e-8 V: h(t) is a single exponential.
+- B: with exact cancellation f(h) drops out of the h dynamics; tanh gives the same tau and fixed point as linear.
+- D: the weight the neuron applies is **R1 / R_mu_i** (dimensionless), not 1/R_mu_i in siemens. The paper's Eq. (31) holds
+  numerically only because Table 1 sets R1 = 1 Ohm. Equivalently: xi in Eq. (31) is in units of 1/R1.
+- Only R3 = R4 = ... = R8 is needed; R1 and R2 are free (R1 sets the weight scale, R2 C1 sets tau).

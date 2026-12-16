@@ -1,0 +1,54 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: * step5 c4 case d: {'r1': 2.0, 'r2': 10000.0, 'c1': 1e-05, 'f': 'lin'}
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+g1                                         0.6
+xa_h1_1                            1.59999e-06
+f1                                 1.59999e-06
+xb_h1_1                                    0.6
+g2                                         0.3
+xa_h1_2                            1.59999e-06
+xb_h1_2                                    0.3
+g3                                         0.8
+xa_h1_3                            1.59999e-06
+xb_h1_3                                    0.8
+a_h1                                         0
+h_h1                                         0
+m_h1                                  -1.59999
+r1_h1                              1.59999e-06
+s_h1                               7.19994e-06
+u2m_h1                             1.59999e-06
+bs_h1                                      0.2
+u3p_h1                               0.0666691
+d_h1                                   1.79999
+u3m_h1                               0.0666673
+e.xu3_h1.e1#branch                -0.000353332
+e.xu2_h1.e1#branch                 6.66603e-06
+e.xu1_h1.e1#branch                    0.800164
+vb_h1#branch                      -1.33331e-05
+vr1_h1#branch                         0.799997
+vact_h1#branch                               0
+vx_g3_h1_3#branch                         -0.2
+vx_f1_h1_3#branch                          0.2
+vg3#branch                                -0.2
+vx_g2_h1_2#branch                    -0.299998
+vx_f1_h1_2#branch                     0.299998
+vg2#branch                           -0.299998
+vx_g1_h1_1#branch                    -0.299999
+vx_f1_h1_1#branch                     0.299999
+vg1#branch                           -0.299999
+
+
+No. of Data Rows : 10024
+Note: Simulation executed from .control section 
