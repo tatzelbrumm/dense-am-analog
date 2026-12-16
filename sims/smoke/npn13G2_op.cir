@@ -1,0 +1,14 @@
+* Smoke test: npn13G2 operating point, I_B = 1 uA, V_CE = 1.2 V, 27 degC
+.lib cornerHBT.lib hbt_typ
+.temp 27
+IB 0 b DC 1u
+VCE c 0 DC 1.2
+* X<name> c b e bn ; bn tied to ground (lowest supply)
+XQ1 c b 0 0 npn13G2 Nx=1
+.control
+op
+let ic = -i(VCE)
+print v(b) ic
+echo "RESULT VBE= $&v(b) IC= $&ic" > ../out/smoke_npn13G2.txt
+.endc
+.end

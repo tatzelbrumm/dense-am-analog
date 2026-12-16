@@ -1,0 +1,13 @@
+* Smoke test: sg13_lv_nmos W=1u L=0.13u, V_GS=0.6 V, V_DS=1.2 V, 27 degC
+.lib cornerMOSlv.lib mos_tt
+.temp 27
+VGS g 0 DC 0.6
+VDS d 0 DC 1.2
+XM1 d g 0 0 sg13_lv_nmos w=1u l=0.13u ng=1 m=1
+.control
+op
+let id = -i(VDS)
+print id
+echo "RESULT ID= $&id" > ../out/smoke_nmos.txt
+.endc
+.end
