@@ -17,7 +17,7 @@ XI = np.array([0.5, 1.0, 0.25]); R1 = 1.0; B = 0.2; G = np.array([0.6, 0.3, 0.8]
 S = R1 * XI.sum(); TARGET = (XI * G).sum() + B
 EPS = [-0.10, -0.05, -0.01, 0.0, 0.01, 0.05, 0.10]
 rows = []; curves = {}
-for fname, f in [("lin", "lin"), ("tanh", "tanh(x)")]:
+for fname, f in [("lin", "lin"), ("tanh", "tanh({h})")]:
     for e in EPS:
         tag = f"step4_{fname}_{'m' if e < 0 else 'p'}{abs(e)*100:04.1f}"
         net = f"* step4 C3 sweep eps={e:+.2f} activation {fname}\n" + OPAMP_IDEAL

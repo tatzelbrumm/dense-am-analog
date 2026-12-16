@@ -1,0 +1,26 @@
+== run R (relaxation) ==
+max |state sim - RK4| over 0..1 s: v 1.37e-05 V, h 2.02e-05 V
+final v sim [0.72745 0.27252 0.47123]  RK4 [0.72746 0.27251 0.47123]
+final h sim [0.89969 0.67884]  RK4 [0.89971 0.67884]
+energy: E(0) = -0.32240, E(1 s) = -0.59154, max dE between samples = -3.46e-08 (>0 means increase), max |E_sim - E_RK4| = 7.03e-07
+per resistor: max |I_into_hidden + I_into_visible| = 0.00e+00 A, max |I| = 0.557 A
+  R_11 = 1.25 Ohm: max|Ih+Iv| = 0.00e+00 A, range Ih = [-0.0017, +0.0954] A
+  R_12 = 3.333 Ohm: max|Ih+Iv| = 0.00e+00 A, range Ih = [-0.4142, -0.1305] A
+  R_13 = 2 Ohm: max|Ih+Iv| = 0.00e+00 A, range Ih = [-0.3028, -0.1181] A
+  R_21 = 5 Ohm: max|Ih+Iv| = 0.00e+00 A, range Ih = [+0.0870, +0.1822] A
+  R_22 = 1.111 Ohm: max|Ih+Iv| = 0.00e+00 A, range Ih = [-0.5573, -0.0172] A
+  R_23 = 2.5 Ohm: max|Ih+Iv| = 0.00e+00 A, range Ih = [+0.0715, +0.1335] A
+KCL: max |J_h(R1) - sum_i Ih| = 1.40e-09 A, max |J_v(R1) - sum_mu Iv| = 1.00e-09 A
+
+== run X (excited), weights recovered from the per-neuron R1 currents only ==
+regressor condition numbers: [60.5 71.9 47.4  8.8 11.1]
+W_hidden (from J_mu)       =
+[[0.8 0.3 0.5]
+ [0.2 0.9 0.4]]
+W_visible^T (from J_i)     =
+[[0.8 0.3 0.5]
+ [0.2 0.9 0.4]]
+xi (set)                   =
+[[0.8 0.3 0.5]
+ [0.2 0.9 0.4]]
+max |W_hidden - W_visible^T| = 7.32e-10,  max |W_hidden - xi| = 2.23e-10 S

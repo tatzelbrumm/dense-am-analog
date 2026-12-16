@@ -16,7 +16,7 @@ XI = np.array([0.5, 1.0, 0.25]); R1 = 1.0; B = 0.2
 G_SIN = [(0.6, 0.3, 3.0), (0.3, 0.4, 7.0), (0.8, 0.2, 11.0)]   # (offset V, amplitude V, freq Hz)
 K = R1 * XI.sum()
 res = {}
-for fname, f in [("lin", "lin"), ("tanh", "tanh(x)")]:
+for fname, f in [("lin", "lin"), ("tanh", "tanh({h})")]:
     net = f"* step3 C1/C2 testbench, activation {fname}\n" + OPAMP_IDEAL
     for i, (o, a, fr) in enumerate(G_SIN, 1):
         net += f"Vg{i} g{i} 0 SIN({o} {a} {fr})\n"

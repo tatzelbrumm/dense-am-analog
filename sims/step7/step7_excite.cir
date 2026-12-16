@@ -1,0 +1,120 @@
+* step7 network excite: 3 visible x 2 hidden, xi = [[0.8, 0.3, 0.5], [0.2, 0.9, 0.4]]
+* ideal op-amp: VCVS, gain 1e6, no pole, infinite input impedance, 0 Ohm output
+.subckt opamp_ideal inm inp out
+E1 out 0 inp inm 1e6
+.ends opamp_ideal
+Vx_f1_x11 xa_x11 f1 0
+Rx_x11 xa_x11 xb_x11 1.25
+Vx_g1_x11 xb_x11 g1 0
+Vx_f1_x12 xa_x12 f1 0
+Rx_x12 xa_x12 xb_x12 3.333333333
+Vx_g2_x12 xb_x12 g2 0
+Vx_f1_x13 xa_x13 f1 0
+Rx_x13 xa_x13 xb_x13 2
+Vx_g3_x13 xb_x13 g3 0
+Vx_f2_x21 xa_x21 f2 0
+Rx_x21 xa_x21 xb_x21 5
+Vx_g1_x21 xb_x21 g1 0
+Vx_f2_x22 xa_x22 f2 0
+Rx_x22 xa_x22 xb_x22 1.111111111
+Vx_g2_x22 xb_x22 g2 0
+Vx_f2_x23 xa_x23 f2 0
+Rx_x23 xa_x23 xb_x23 2.5
+Vx_g3_x23 xb_x23 g3 0
+* ---- neuron v1: R1=1 R2..R8=10000 R9=10000 R10=10000 (R9/R10=1) C1=1e-05 b=0.1 f=lin
+Vact_v1 a_v1 h_v1 0
+XU1_v1 g1 a_v1 m_v1 opamp_ideal 
+VR1_v1 g1 r1_v1 0
+R1_v1 r1_v1 m_v1 1
+XU2_v1 u2m_v1 g1 s_v1 opamp_ideal 
+R9_v1 s_v1 u2m_v1 10000
+R10_v1 u2m_v1 0 10000
+Vb_v1 bs_v1 0 0.1
+R3_v1 bs_v1 u3p_v1 10000
+R4_v1 s_v1 u3p_v1 10000
+R5_v1 u3p_v1 0 10000
+XU3_v1 u3m_v1 u3p_v1 d_v1 opamp_ideal 
+R6_v1 m_v1 u3m_v1 10000
+R7_v1 u3m_v1 0 10000
+R8_v1 d_v1 u3m_v1 10000
+R2_v1 d_v1 h_v1 10000
+C1_v1 h_v1 0 1e-05
+* ---- neuron v2: R1=1 R2..R8=10000 R9=12000 R10=10000 (R9/R10=1.2) C1=1e-05 b=-0.2 f=lin
+Vact_v2 a_v2 h_v2 0
+XU1_v2 g2 a_v2 m_v2 opamp_ideal 
+VR1_v2 g2 r1_v2 0
+R1_v2 r1_v2 m_v2 1
+XU2_v2 u2m_v2 g2 s_v2 opamp_ideal 
+R9_v2 s_v2 u2m_v2 12000
+R10_v2 u2m_v2 0 10000
+Vb_v2 bs_v2 0 -0.2
+R3_v2 bs_v2 u3p_v2 10000
+R4_v2 s_v2 u3p_v2 10000
+R5_v2 u3p_v2 0 10000
+XU3_v2 u3m_v2 u3p_v2 d_v2 opamp_ideal 
+R6_v2 m_v2 u3m_v2 10000
+R7_v2 u3m_v2 0 10000
+R8_v2 d_v2 u3m_v2 10000
+R2_v2 d_v2 h_v2 10000
+C1_v2 h_v2 0 1e-05
+* ---- neuron v3: R1=1 R2..R8=10000 R9=9000 R10=10000 (R9/R10=0.9) C1=1e-05 b=0 f=lin
+Vact_v3 a_v3 h_v3 0
+XU1_v3 g3 a_v3 m_v3 opamp_ideal 
+VR1_v3 g3 r1_v3 0
+R1_v3 r1_v3 m_v3 1
+XU2_v3 u2m_v3 g3 s_v3 opamp_ideal 
+R9_v3 s_v3 u2m_v3 9000
+R10_v3 u2m_v3 0 10000
+Vb_v3 bs_v3 0 0
+R3_v3 bs_v3 u3p_v3 10000
+R4_v3 s_v3 u3p_v3 10000
+R5_v3 u3p_v3 0 10000
+XU3_v3 u3m_v3 u3p_v3 d_v3 opamp_ideal 
+R6_v3 m_v3 u3m_v3 10000
+R7_v3 u3m_v3 0 10000
+R8_v3 d_v3 u3m_v3 10000
+R2_v3 d_v3 h_v3 10000
+C1_v3 h_v3 0 1e-05
+* ---- neuron h1: R1=1 R2..R8=10000 R9=16000 R10=10000 (R9/R10=1.6) C1=2e-06 b=0 f=exp(4.0*v(h_h1))/(exp(4.0*v(h_h1))+exp(4.0*v(h_h2)))
+Bact_h1 a_h1 0 V = exp(4.0*v(h_h1))/(exp(4.0*v(h_h1))+exp(4.0*v(h_h2)))
+XU1_h1 f1 a_h1 m_h1 opamp_ideal 
+VR1_h1 f1 r1_h1 0
+R1_h1 r1_h1 m_h1 1
+XU2_h1 u2m_h1 f1 s_h1 opamp_ideal 
+R9_h1 s_h1 u2m_h1 16000
+R10_h1 u2m_h1 0 10000
+Vb_h1 bs_h1 0 0
+R3_h1 bs_h1 u3p_h1 10000
+R4_h1 s_h1 u3p_h1 10000
+R5_h1 u3p_h1 0 10000
+XU3_h1 u3m_h1 u3p_h1 d_h1 opamp_ideal 
+R6_h1 m_h1 u3m_h1 10000
+R7_h1 u3m_h1 0 10000
+R8_h1 d_h1 u3m_h1 10000
+R2_h1 d_h1 h_h1 10000
+C1_h1 h_h1 0 2e-06
+* ---- neuron h2: R1=1 R2..R8=10000 R9=15000 R10=10000 (R9/R10=1.5) C1=2e-06 b=0.1 f=exp(4.0*v(h_h2))/(exp(4.0*v(h_h1))+exp(4.0*v(h_h2)))
+Bact_h2 a_h2 0 V = exp(4.0*v(h_h2))/(exp(4.0*v(h_h1))+exp(4.0*v(h_h2)))
+XU1_h2 f2 a_h2 m_h2 opamp_ideal 
+VR1_h2 f2 r1_h2 0
+R1_h2 r1_h2 m_h2 1
+XU2_h2 u2m_h2 f2 s_h2 opamp_ideal 
+R9_h2 s_h2 u2m_h2 15000
+R10_h2 u2m_h2 0 10000
+Vb_h2 bs_h2 0 0.1
+R3_h2 bs_h2 u3p_h2 10000
+R4_h2 s_h2 u3p_h2 10000
+R5_h2 u3p_h2 0 10000
+XU3_h2 u3m_h2 u3p_h2 d_h2 opamp_ideal 
+R6_h2 m_h2 u3m_h2 10000
+R7_h2 u3m_h2 0 10000
+R8_h2 d_h2 u3m_h2 10000
+R2_h2 d_h2 h_h2 10000
+C1_h2 h_h2 0 2e-06
+.ic v(h_v1)=1.0 v(h_v2)=-0.5 v(h_v3)=0.3 v(h_h1)=0.2 v(h_h2)=-0.3
+.options reltol=1e-6
+.control
+tran 0.2m 1 0 0.2m
+wrdata /home/user/dense-am-analog/sims/out/step7_excite.txt v(h_v1) v(h_v2) v(h_v3) v(h_h1) v(h_h2) v(g1) v(g2) v(g3) v(f1) v(f2) i(VR1_v1) i(VR1_v2) i(VR1_v3) i(VR1_h1) i(VR1_h2) i(Vx_f1_x11) i(Vx_f1_x12) i(Vx_f1_x13) i(Vx_f2_x21) i(Vx_f2_x22) i(Vx_f2_x23) i(Vx_g1_x11) i(Vx_g2_x12) i(Vx_g3_x13) i(Vx_g1_x21) i(Vx_g2_x22) i(Vx_g3_x23)
+.endc
+.end

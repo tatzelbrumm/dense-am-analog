@@ -17,7 +17,7 @@ from neuron import neuron, xres, OPAMP_IDEAL
 
 XI = np.array([0.5, 1.0, 0.25]); B = 0.2
 G1 = np.array([0.6, 0.3, 0.8]); G2 = np.array([-0.2, 0.5, 0.4]); TSW = 1.0
-CASES = {"A": dict(R1=1.0, R2=10e3, C1=10e-6, f="lin"), "B": dict(R1=1.0, R2=10e3, C1=10e-6, f="tanh(x)"),
+CASES = {"A": dict(R1=1.0, R2=10e3, C1=10e-6, f="lin"), "B": dict(R1=1.0, R2=10e3, C1=10e-6, f="tanh({h})"),
          "C": dict(R1=1.0, R2=47e3, C1=1e-6, f="lin"), "D": dict(R1=2.0, R2=10e3, C1=10e-6, f="lin")}
 
 

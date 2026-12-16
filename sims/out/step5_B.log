@@ -2,7 +2,7 @@
 Note: No compatibility mode selected!
 
 
-Circuit: * step5 c4 case b: {'r1': 1.0, 'r2': 10000.0, 'c1': 1e-05, 'f': 'tanh(x)'}
+Circuit: * step5 c4 case b: {'r1': 1.0, 'r2': 10000.0, 'c1': 1e-05, 'f': 'tanh({h})'}
 
 Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
 

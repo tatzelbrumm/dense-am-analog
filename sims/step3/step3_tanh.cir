@@ -15,7 +15,7 @@ Vg3 g3 0 SIN(0.8 0.2 11.0)
 Vx_f1_h1_3 xa_h1_3 f1 0
 Rx_h1_3 xa_h1_3 xb_h1_3 4
 Vx_g3_h1_3 xb_h1_3 g3 0
-* ---- neuron h1: R1=1 R2..R8=10000 R9=17500 R10=10000 (R9/R10=1.75) C1=1e-05 b=0.2 f=tanh(x)
+* ---- neuron h1: R1=1 R2..R8=10000 R9=17500 R10=10000 (R9/R10=1.75) C1=1e-05 b=0.2 f=tanh({h})
 Bact_h1 a_h1 0 V = tanh(v(h_h1))
 XU1_h1 f1 a_h1 m_h1 opamp_ideal 
 VR1_h1 f1 r1_h1 0

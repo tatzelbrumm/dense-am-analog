@@ -286,3 +286,32 @@ Observation (simulator/model): at a fixed V_BE = 0.85 V and V_CE = 1.2 V, `selft
 7e-5 relative, whereas raising the ambient by 8 K raises I_C by 16 %. I did not investigate further; it does not affect the chosen 10 uA point.
 
 Assumptions: 2N5088 model card as above; ideal base drive (the paper buffers h_mu with op-amps); collector resistors ideal (no TC).
+
+## 2026-12-16 — Step 7: C6, symmetric weights in a 3 visible x 2 hidden network
+
+Command: `cd scripts && python3 step7_c6.py` (netlists `sims/step7/step7_{relax,excite}.cir`).
+
+Also in this step: `scripts/neuron.py` activation placeholder changed from `x` to `{h}` (needed because `exp` contains `x`);
+steps 3-5 rerun, summaries byte-identical except the label `tanh(x)` -> `tanh({h})` in `step5_summary.txt`.
+
+Setup (values chosen here):
+
+- 5 Fig. 7 neurons, ideal op-amps: visible v1..v3 (lines g1..g3, g = v, linear as in the paper's XOR), hidden h1, h2 (lines f1, f2,
+  f = softmax(beta h), beta = 4 1/V, ideal B-source reading both hidden state nodes).
+- xi = [[0.8, 0.3, 0.5], [0.2, 0.9, 0.4]] S, one resistor R_mu,i = R1/xi_mu,i per pair, 0 V ammeter at both ends.
+- R1 = 1 Ohm, R2..R8 = R10 = 10 kOhm. R9/R10 = R1 * row sum (hidden: 1.6, 1.5), R1 * column sum (visible: 1.0, 1.2, 0.9).
+- tau_v = 10 kOhm * 10 uF = 100 ms, tau_h = 10 kOhm * 2 uF = 20 ms. a = [0.1, -0.2, 0] V, b = [0, 0.1] V.
+- Run R: `.ic` v = [1.0, -0.5, 0.3] V, h = [0.2, -0.3] V; `tran 0.2m 1 0 0.2m`, `reltol=1e-6`. Reference: Python RK4 (dt = 10 us) of
+  tau_v dv/dt = xi^T f + a - v, tau_h dh/dt = xi g + b - h. Energy E = sum (v - a) g - L_v + sum (h - b) f - L_h - f^T xi g.
+- Run X: bias sources replaced by `SIN(bias 0.6 V f)`, f = 3.1, 5.3, 7.7 Hz (visible), 11.3, 17.9 Hz (hidden). Weight matrices
+  recovered by least squares from the R1 currents only: J_mu = sum_i W^h (g_i - f_mu), J_i = sum_mu W^v (f_mu - g_i).
+
+Result (`sims/out/step7_summary.txt`, `report/fig/step7_c6.png`):
+
+- Per resistor, current into the hidden line + current into the visible line = 0 exactly (both ammeters sit in one series branch,
+  so this part is true by KCL, not a property of the neuron design).
+- KCL at each neuron: J(R1) = sum of its crossbar currents to 1.4e-9 A.
+- Recovered weights: W^h = W^v^T = xi; max |W^h - W^v^T| = 7.3e-10 S, max |W^h - xi| = 2.2e-10 S (regressor condition numbers 9..72).
+- Network vs ODE: max state error 2.0e-5 V over 1 s. Energy decreases monotonically (largest sample-to-sample change -3.5e-8),
+  E: -0.3224 -> -0.5915, matches the RK4 energy to 7e-7.
+- C6 confirmed. Assumption: the hidden activation is an ideal softmax B-source, not the BJT block of step 6.

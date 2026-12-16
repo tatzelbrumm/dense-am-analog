@@ -28,10 +28,11 @@ E1 out 0 x 0 1
 
 
 def act_line(tag, f):
-    """Activation block between h_T and a_T. f: 'lin' (wire, as in the paper's netlist) or a B-source expression in x."""
+    """Activation block between h_T and a_T. f: 'lin' (wire, as in the paper's netlist) or a B-source expression in which
+    '{h}' stands for this neuron's own state voltage v(h_T); other neurons' nodes may be named directly (e.g. softmax)."""
     if f == "lin":
         return f"Vact_{tag} a_{tag} h_{tag} 0\n"          # 0 V source = wire (keeps node a_T)
-    return f"Bact_{tag} a_{tag} 0 V = {f.replace('x', f'v(h_{tag})')}\n"
+    return f"Bact_{tag} a_{tag} 0 V = {f.replace('{h}', f'v(h_{tag})')}\n"
 
 
 def neuron(tag, line, k, b, R1=1.0, Rn=10e3, C1=10e-6, f="lin", opamp="opamp_ideal", R9=None, oparams=""):
