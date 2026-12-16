@@ -42,11 +42,12 @@ Written on 2026-12-16 at the owner's request, during the step 10 runs. My own su
 - Step 9: with a real SG13G2 op-amp (A0 46 dB loaded, 37 MHz), the neuron works. Static error −1.35 % from the
   finite op-amp gain.
 
-## Step 10 (running now): the impedance window
-- Question: how high may R0 go (low power, small currents) and how low (op-amp drive)? And what does each accuracy
-  target cost in resistor area, speed and noise?
-- Low end: a 205 µA op-amp can't drive a ~1 kΩ load (A_ol 44, can't reach +0.18 V).
-- High end: precision needs area (σ ∝ 1/√(WL)). Area brings body capacitance (0.09 fF/µm²). Large R × large C
-  is slow and makes the loops ring. kT/C noise on a small C1 adds to this.
-- Op-amp: at 1 % and 0.1 %, its finite gain (−1.35 %) and its MOS offset (≈ ±1.5 % per sample) dominate, not
-  the resistors.
+## Step 10 (done): the impedance window, SG13G2 PDK resistors
+- Low end: the 205 µA op-amp can't drive ~1 kΩ (A_ol 44, can't reach +0.18 V): −22 % error at R0 = 1 kΩ.
+- High end: Fig. 7 **oscillates above R0 ≈ 10–30 kΩ** (~10 MHz). Cause: the feedback resistors R1, R9 and R8 against the op-amp
+  input capacitance. 0.1 pF across each restores settling.
+- Resistors alone meet their target (3σ ≈ 1.05–1.15 × target with σ = target/9 per resistor). The cost is area: 0.1 % needs
+  0.23–2 mm² of resistor per neuron.
+- **The op-amp dominates**: MOS offset gives σ = 5.1 % of the step, finite gain −1.4 %. Not even 5 % is met without offset
+  cancellation.
+- Noise: 3σ = 0.2–1.1 % of a 0.13 V step, so 0.1 % is noise-limited.

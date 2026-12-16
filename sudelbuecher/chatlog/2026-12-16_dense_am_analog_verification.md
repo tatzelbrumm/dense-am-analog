@@ -418,8 +418,250 @@ Bash: Create orphan sudel_buecher worktree with record and rules.]*
 
 Rebuilding the chat log in the worktree with the header's branch line updated, so it includes this turn so far.
 
-*[Bash: Rebuild and verify chat log with updated header.]*
+*[Bash: Rebuild and verify chat log with updated header.  
+Bash: Commit and push orphan sudel_buecher branch.  
+Bash: Remove record from task branch, add pointer, log, commit, push.  
+WrapUp call.]*
+
+**Assistant:**
+
+I've created the `sudel_buecher` branch, moved the record onto it, and pushed it (commit `197b929`).
+
+**On `sudel_buecher`** (an orphan branch, checked out as a worktree at `../dense-am-analog_sudelbuecher`):
+- **`CLAUDE.md`:** the record's rules and how to set up the worktree, adapted from claude-cloud-config's `sudel_buecher` branch (`331a15f`).
+- **The chat log:** `sudelbuecher/chatlog/2026-12-16_dense_am_analog_verification.md`, rebuilt from the transcript with the new branch named in its header. The check passes: 5 user turns, 41 replies, none missing, and none of my internal reasoning in it. There is also an index, `sudelbuecher/chatlog/README.md`.
+- **The tools,** unchanged, in `sudelbuecher/chatlog_tools/`.
+- **The notes:** `sudelbuecher/notes/2026-12-16_impedance_window_study_proposal.md`, still only a proposal, not run.
+
+**On `claude/optimistic-gates-l8ct5g`** (commit `f70ec37`):
+- **Removed:** `sudelbuecher/`.
+- **`LOG.md`:** an entry with the exact commands used for the move.
+- **`CLAUDE.md`:** I added a "Where the record lives" section pointing to `sudel_buecher`, as claude-cloud-config's `CLAUDE.md` does. That edits your standing-instructions file, so revert it if you don't want it there.
+
+The chat log ends just before this reply; the next rebuild will add it.
+
+## Turn 6 (2026-12-16 04:43 UTC)
+
+**User:**
+
+1. Play with accuracy targets, .1%, 1%, 5%.
+2. Play with resistor devices. use passives for now.
+3. Use same PDK resistors, poly or otherwise.
+4. Go with your suggestion
+5. go ahead, do 100 runs
+6. transient noise if you can. Would VACASK make a difference?
+
+**Assistant:**
+
+Got all six answers. First I'll check what the PDK resistors look like (pins, sheet resistance, mismatch, parasitics) and whether VACASK is installed, then estimate the runtime before running anything.
+
+*[Bash: Inspect PDK resistor libraries and check for VACASK.]*
+
+*[Context compacted (2026-12-16 04:45 UTC): the session continued from an automatic summary of the conversation so far; the summary is not reproduced here.]*
+
+**User (mid-turn, 2026-12-16 04:44 UTC):**
+
+Any reason not to pull [claude/optimistic-gates-l8ct5g](https://github.com/tatzelbrumm/dense-am-analog/tree/claude/optimistic-gates-l8ct5g)  into main?
+
+*[Bash: Compare branch with main for merge readiness.  
+Bash: List largest committed files on the branch.  
+Bash: Check repo visibility and third-party file provenance.  
+Bash: Check the arXiv paper's license.]*
+
+**Assistant:**
+
+No reason that blocks a merge. A few points for you to decide are below; the study carries on meanwhile.
+
+*[Bash: Read PDK resistor subcircuit definitions.  
+Bash: Read resistor corner parameters and mismatch differences.  
+Bash: Read neuron builder and step 9 CMOS script.  
+Bash: Read op-amp generator and common helpers.]*
+
+**User (mid-turn, 2026-12-16 04:46 UTC):**
+
+And while you're running simulations to reproduce the paper, maybe try to explain it to me (tired human, seriously lacking concentration at the moment)
+
+*[Bash: Check CPUs, MOS mismatch libs and mc_source support.  
+Bash: Probe PDK resistor models and mismatch seeding.  
+Bash: Compare mismatch draws for two seeds.  
+Bash: Measure resistor body capacitance to substrate.  
+Bash: Validate resistor mismatch model with 200 seeds.  
+Bash: Fit resistor mismatch coefficients from Monte Carlo.  
+Bash: Inspect MOS mismatch library section.  
+Bash: Calibrate ngspice trnoise spectral density.]*
+
+**Assistant:**
+
+Calibration confirmed: the one-sided PSD of trnoise is S = 2·NT·NA². Now the main script.
+
+*[Write `/home/user/dense-am-analog/scripts/step10_impedance.py`.  
+Bash: Fix op-amp load test, run sizing and op-amp load stages.  
+Bash: Time single runs of each study stage.  
+Result: error (Exit code 1).  
+Bash: Restrict resistor substitution and retime.  
+Bash: Check worst-case nominal run progress.  
+Bash: Inspect worst-case transient waveform so far.  
+Bash: Add oscillation detection, timeout, more print digits.  
+Task notification: Background command "Restrict resistor substitution and retime" failed with exit code 144.]*
+
+**Assistant:**
+
+Launching the full chain in the background: nominal (189 transients), MC (12 600 .op runs), noise (63) and transient noise (7). Estimated about 20–25 min.
+
+*[Bash: Run all step 10 simulation stages.]*
+
+**Assistant:**
+
+While the sweep runs: the merge check and the paper explanation.
+
+*[Bash: Check attribution/license notes for third-party files.  
+Bash: Add paper attribution note, check sweep progress.  
+Write `/home/user/dense-am-analog_sudelbuecher/sudelbuecher/notes/2026-12-16_paper_explained.md`.  
+Bash: Wait and check nominal sweep progress.  
+Bash: Read LOG.md tail and count finished configs.]*
+
+**Assistant:**
+
+Nominal sweep: 52 of 189 done after about 6 min, so roughly 30 min for the whole chain, right at the TASK.md limit. I'm writing the LOG entry meanwhile.
+
+*[Bash: Append step 10 entry to LOG.md.  
+Bash: Commit and push step 10 work in progress.]*
+
+**Assistant:**
+
+While the sweep runs, I'm writing the plot/summary stage.
+
+*[Bash: Add plot and summary stage to step 10 script.  
+Bash: Wait and count finished nominal configs.  
+Task notification: Background command "Wait and check nominal sweep progress" completed (exit code 0).  
+Bash: Wait and count finished nominal configs.  
+Bash: Wait and check sweep progress.  
+Bash: Wait for last nominal run.  
+Bash: Wait for last nominal run.  
+Bash: Stop the stalled sweep and inspect saved files.  
+Task notification: Background command "Run all step 10 simulation stages" failed with exit code 144.  
+Bash: Inspect the stalled configuration's waveform.  
+Bash: Make nominal stage reuse saved waveforms, handle timeouts.  
+Bash: Clean up leftover line and check syntax.  
+Bash: Rerun step 10 chain reusing saved waveforms.  
+Bash: Check rerun progress.  
+Bash: Check PDK for VACASK support files.  
+Bash: Check rerun progress.  
+Bash: Check rerun progress.]*
+
+**User (mid-turn, 2026-12-16 05:14 UTC):**
+
+did you start an explanation and put it somewhere, and I just didn't see it among all the simulation progress report?
+and do you remember that i asked you whether VACASK would/could make a difference?
+
+*[Bash: Commit and push the paper explanation note.]*
+
+**Assistant:**
+
+Yes to both. I wrote the explanation but hadn't shown it yet, and I hadn't answered VACASK. Here they are; the simulations keep running in the background.
+
+## The paper in short
+The full note is on branch `sudel_buecher`: `sudelbuecher/notes/2026-12-16_paper_explained.md`.
+
+- **What it is:** an associative memory. It stores K patterns. You give it a noisy pattern and it settles on the closest stored one. It's a Hopfield network with a sharper non-linearity, which gives it much more capacity.
+- **Two neuron layers:**
+  - Visible neurons hold the data.
+  - Hidden neurons, one per stored pattern, measure how well the data matches their pattern.
+  - A softmax on the hidden layer lets the best match win.
+- **Analog build:**
+  - The weights are conductances of a resistor crossbar, read in both directions. That makes the weights symmetric, so there is an energy function and the network always settles.
+  - Each neuron is three op-amps plus an RC integrator (Fig. 7). U1 holds the crossbar line at f(h) and turns the line current into a voltage through R1. U2 cancels the line's self-loading; this needs R9/R10 = R1·Σ1/R. U3 forms bias + correction − weighted sum. R2·C1 integrates.
+  - Softmax is BJT pairs (exp of V_BE).
+- **The claim:** recall in about 10 τ_GBW, independent of network size.
+- **What we found:**
+  - Correct in principle.
+  - The fixed-point error is about S × (ratio error of R9/R10), and the neuron goes unstable at εS ≥ 1.
+  - Real settling to 1 % takes about 4× longer than "10 τ_GBW" taken literally.
+  - With a real SG13G2 op-amp it works, with −1.35 % error from finite op-amp gain.
+
+## VACASK
+- **Not available here.** It isn't installed (`/foss/tools` has only ngspice, openvaf, xschem, magic, netgen). The installed PDK has no VACASK files either; it ships ngspice, Xyce and Qucs-S setups.
+- **What it would change:**
+  - It uses the same compiled OSDI models (PSP, r3_cmc), so results should match ngspice.
+  - It might be faster, which would help the slow, oscillating rhigh cases.
+- **Transient device noise:** I don't know whether VACASK simulates it. I won't guess; I'd have to read its documentation.
+- **What ngspice does now:**
+  - Device noise (resistor thermal and flicker, MOS) only in small-signal `.noise`.
+  - In transient, only `trnoise` sources are noisy. So I add explicit 4kTR sources per resistor and compare the result with `.noise`.
+
+## Merging `claude/optimistic-gates-l8ct5g` into main
+Nothing blocks it. It's a fast-forward: main is an ancestor, 15 commits, no conflicts. Before you merge:
+1. **145 MB of raw waveform text** sits in `sims/out/`, up to 4.3 MB per file. `run_all.sh` regenerates all of it in about 1 min. Once on main, it stays in git history. If you don't want that, I remove or decimate the files first and you squash-merge.
+2. **My edit to your `CLAUDE.md`** (the "Where the record lives" section): keep it or revert it.
+3. **Third-party files in a public repo:**
+   - The paper source is CC BY 4.0. I just added `paper/README.md` with the attribution.
+   - The 2N5088 model card comes from the Qucs-S library, which is GPL; its provenance is in the file header. Whether that's acceptable is your call.
+4. **Step 10 is still running.** You can merge now and again later, or wait until it's finished.
+
+I won't do the merge myself; this session may only push to the working branch.
+
+Back to step 10. One config (rhigh, 1 %, 30 kΩ, 200 fF) is still running and will hit its 600 s timeout; after that, MC, noise and plots follow.
+
+*[Bash: Check rerun progress.  
+Task notification: Background command "Check rerun progress" completed (exit code 0).  
+Bash: Check whether nominal stage finished.  
+Bash: Check elapsed time of the remaining run.  
+Bash: Summarize nominal sweep states.  
+Bash: Tabulate settled vs oscillating configurations.  
+Bash: Estimate oscillation frequency from waveforms.  
+Bash: Diagnose oscillation cause with op-amp variants.  
+Bash: Run op-amp model and feedback capacitor diagnostics.  
+Bash: Save feedback-capacitor diagnostic script; check MC progress.  
+Bash: Run the feedback-capacitor diagnostic.  
+Bash: Check MC progress.  
+Bash: Check chain progress.  
+Bash: Summarize Monte Carlo and noise results.  
+Bash: Check transient noise stage.  
+Bash: List report headings.  
+Bash: Check transient noise stage.  
+Bash: Generate step 10 summary and figures.  
+Read `/home/user/dense-am-analog/report/fig/step10_accuracy.png`.  
+Read `/home/user/dense-am-analog/report/fig/step10_settling.png`.  
+Bash: Move accuracy legend below plots; check trnoise.]*
+
+**Assistant:**
+
+Status: nominal transients, MC (12 600 runs) and `.noise` are done, and figures exist. The transient-noise cross-check is still running: 7 runs, about 5 min each so far.
+
+*[Bash: Check transient noise stage.  
+Bash: Switch transient noise to ideal resistors and test one run.  
+Task notification: Background command "Rerun step 10 chain reusing saved waveforms" failed with exit code 144.]*
+
+**Assistant:**
+
+One run now takes 0.6 s: transient 145 µV rms vs `.noise` 135 µV. Running all seven, then the plots.
+
+*[Bash: Run transient noise stage and regenerate plots.]*
+
+**Assistant:**
+
+Transient noise and `.noise` agree within 0–5 % at every R0. Now the report section.
+
+*[Bash: Extract area figures and check output sizes.  
+Bash: Read report head and files section.  
+Bash: Add step 10 section, verdict row and findings to report.  
+Bash: Get min/max neuron resistor area per device and target.  
+Bash: List neuron areas for rsil and rppd.  
+Bash: List neuron areas for rsil and rppd.]*
+
+**Assistant:**
+
+Results are in. I'm correcting one area line in the report (I had misread a column), then committing.
+
+*[Bash: Fix area numbers, log results, stage step 10.  
+Bash: Commit and push step 10 results.]*
+
+**Assistant:**
+
+Pushed. Now the chat log rebuild on `sudel_buecher`, and the step 10 lines in the explanation note updated to the final numbers.
+
+*[Bash: Update note, rebuild and verify chat log.]*
 
 ---
 
-*[End of the export: the last record on the live path is de9eeb52-41a2-4db0-9c53-cc98580ef877 (2026-12-16 04:41 UTC). Later turns are not included.]*
+*[End of the export: the last record on the live path is d438fe61-f85e-4e33-a56a-847f72430829 (2026-12-16 05:33 UTC). Later turns are not included.]*
