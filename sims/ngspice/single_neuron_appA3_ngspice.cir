@@ -1,0 +1,31 @@
+* single_neuron_appA3_ngspice.cir: arXiv:2512.15002 App. A.3 netlist, minimal changes for ngspice-47 (see LOG.md step 2)
+R1 f_µ m_µ 1
+XU1 f_µ h_µ m_µ opamp Aol=100K GBW=10Meg
+XU2 u2- f_µ s_µ opamp Aol=100K GBW=10Meg
+R2 u2- 0 1k
+R3 s_µ u2- 2k
+R4 u3+ s_µ 10k
+R5 u3+ 0 10k
+XU3 u3- u3+ d_µ opamp Aol=100K GBW=10Meg
+R6 u3- m_µ 10k
+R7 d_µ u3- 10k
+R8 d_µ h_µ 10k
+C1 h_µ 0 10u
+V§b_µ N001 0 -1
+R9 u3+ N001 10k
+R10 u3- 0 10k
+.subckt opamp inm inp out Aol=100K GBW=10Meg
+* single-pole op-amp: transconductance Aol into 1 Ohm || C (pole at GBW/Aol), then ideal unity buffer (0 Ohm output)
+G1 0 x inp inm {Aol}
+Rp x 0 1
+Cp x 0 {Aol/(6.283185307179586*GBW)}
+E1 out 0 x 0 1
+.ends opamp
+.control
+op
+print v(h_µ) v(f_µ) v(m_µ) v(s_µ) v(d_µ) v(u3+) v(u3-) v(u2-) v(n001)
+print v(h_µ) v(f_µ) v(m_µ) v(s_µ) v(d_µ) v(u3+) v(u3-) v(u2-) v(n001) > ../out/step2_op.txt
+tran 1m 300m uic
+wrdata ../out/step2_tran.txt v(h_µ) v(d_µ)
+.endc
+.end

@@ -80,3 +80,47 @@ Assumptions:
 
 - Op-amp pin order (inverting, non-inverting, output), deduced from the netlist's own node names `u2-`, `u3+`, `u3-`.
 - `V§b_µ` is LTspice's encoding of a voltage source named `b_µ`.
+
+## 2026-12-16 — Step 2: run the original netlist in ngspice
+
+ngspice version: `ngspice-47` (`/usr/local/bin/ngspice`, creation date Fri Oct 30 17:16:00 UTC 2026).
+
+Commands:
+
+```
+cd sims/original && cp /foss/pdks/ihp-sg13g2/libs.tech/ngspice/.spiceinit . && ngspice -b single_neuron_appA3.cir
+cd sims/ngspice  && cp /foss/pdks/ihp-sg13g2/libs.tech/ngspice/.spiceinit . && ngspice -b single_neuron_appA3_ngspice.cir
+```
+
+As-is result (`sims/out/step2_original_asis.log`): fails.
+`Error: unknown subckt: xu1 f_u h_u m_u opamp aol=100k gbw=10meg`, then `incomplete or empty netlist`.
+Also: ngspice took line 1 `R1 f_µ m_µ` as the **title line** (`Circuit: r1 f_µ m_µ`), so R1 was silently dropped.
+
+Changes in `sims/ngspice/single_neuron_appA3_ngspice.cir`, line by line (netlist designators):
+
+1. New line 1: title comment `* single_neuron_appA3_ngspice.cir: ...`. Reason: SPICE line 1 is always the title; without it R1 is lost.
+2. Component values appended (paper gives none). Taken from Table 1 (XOR) in figure designators, mapped to netlist names:
+   - `R1 f_µ m_µ 1` (fig R1 = R_1 = 1 Ohm)
+   - `R2 u2- 0 1k` (fig R10 = 1 kOhm, XOR hidden neuron 2: R56)
+   - `R3 s_µ u2- 2k` (fig R9 = 2 kOhm, XOR hidden neuron 2: R59) -> R9/R10 = 2
+   - `R4 u3+ s_µ 10k`, `R5 u3+ 0 10k`, `R6 u3- m_µ 10k`, `R7 d_µ u3- 10k`, `R8 d_µ h_µ 10k`, `R9 u3+ N001 10k`, `R10 u3- 0 10k`
+     (fig R4, R5, R6, R8, R2, R3, R7 = R_2..R_8 = 10 kOhm)
+   - `C1 h_µ 0 10u` (C = 10 uF), `V§b_µ N001 0 -1` (b_2 = -1 V, XOR hidden neuron 2)
+3. Added `.subckt opamp inm inp out Aol=100K GBW=10Meg` (LTspice's `opamp` is not available here). Body:
+   `G1 0 x inp inm {Aol}` (I = Aol*(V(inp)-V(inm)) into node x), `Rp x 0 1`, `Cp x 0 {Aol/(2*pi*GBW)}` (pole at GBW/Aol = 100 Hz),
+   `E1 out 0 x 0 1` (ideal buffer, 0 Ohm output). Pin order (inm, inp, out) as deduced in step 1.
+4. Added `.control` block: `op`, `print` of all nodes, `tran 1m 300m uic`, `wrdata`. Added `.end`.
+5. Not changed: `µ` and `§` characters (ngspice-47 accepts them; it maps `µ` to `u` in node names: `v(h_u)`).
+
+Result (`sims/out/step2_ngspice.log`, `sims/out/step2_op.txt`, `sims/out/step2_tran.txt`):
+
+- Runs without error.
+- With nothing on the f_mu line (J_mu = 0), Eq. (26) gives d = b + (R9/R10) f = -1 + 2h, so the equilibrium is
+  h = -b/(R9/R10 - 1) = 1 V. Simulated OP: h = 1.000140 V, f = 1.000130, m = 1.000130, s = 3.000300 (= 3 f),
+  d = 1.000140, U3+ = 0.66677 (= (b+s)/3), U3- = 0.66676. All agree with hand analysis to 1.4e-4 (finite Aol = 1e5).
+- Transient from h(0) = 0 (`uic`): R2 C1 dh/dt = b + h -> h(t) = 1 - exp(t/0.1 s). Simulated h(0.3 s) = -19.078 V,
+  formula -19.086 V. The isolated neuron is **unstable** (pole at +(R9/R10 - 1)/(R2 C1)) because the self-path gain
+  R9/R10 is not cancelled when no crossbar is attached. This is expected from Eq. (26), not a defect of the netlist.
+- The op-amp loops themselves are stable with this pin order (a reversed U2 or U3 would diverge on the 1/GBW time scale, not on R2 C1).
+
+Assumptions: values as listed above; single-pole op-amp model as listed (LTspice's actual `opamp.sub` not available, its body is assumed equivalent).
