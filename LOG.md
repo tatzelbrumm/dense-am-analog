@@ -409,3 +409,8 @@ tau = k / (2 pi * 37.0 MHz), k = 1, 3, 10, 30. Op-amp models: `cmos`, `sp` (step
 - Static error: cmos -1.35 %, sp -4.48 %. The sp model uses the 6.7 kOhm-load gain (207.5) for all three op-amps; U2 and U3
   see lighter loads in the neuron and so have more gain. At k = 1 the cmos response shows a small ringing (30-60 ns) not present in sp.
 - All node voltages stay within -0.03 .. +0.36 V rel. V_REF, inside the op-amp's input and output range.
+
+## 2026-12-16 — Owner decision: netlist designators
+
+The owner confirmed that the permuted resistor designators of the App. A.3 netlist (identical connectivity to Fig. 7) are a
+renumbering, not a netlist/equation disagreement. The step-1 assumption stands; `report/REPORT.md` finding 1 updated accordingly.

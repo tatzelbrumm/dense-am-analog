@@ -28,7 +28,7 @@ Takes about 20 s. Needs ngspice-47, `PDK_ROOT=/foss/pdks`, `PDK=ihp-sg13g2`, pyt
 
 1. **Netlist designators differ from Fig. 7 and the equations.** App. A.3 netlist vs figure: R2 = R10, R3 = R9, R7 = R8, R8 = R2,
    R9 = R3, R10 = R7. Connectivity is identical, node for node. TASK.md says to stop if the netlist and the equations disagree;
-   I treated a pure renumbering as **not** a disagreement and continued. Please confirm. Mapping: `sims/original/README.md`.
+   I treated a pure renumbering as **not** a disagreement and continued. Confirmed by the owner on 2026-12-16. Mapping: `sims/original/README.md`.
 2. **The netlist as printed does not run in any SPICE**: line 1 (`R1 f_µ m_µ`) is consumed as the title line, there are no values,
    no `opamp` model and no analysis. The minimal ngspice version is in `sims/ngspice/`.
 3. **The weight is R1/R_mu,i, not 1/R_mu,i.** Eq. (31) holds numerically only because Table 1 sets R1 = 1 Ohm. With R1 = 2 Ohm the
