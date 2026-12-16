@@ -41,3 +41,42 @@ Assumptions:
 - `.spiceinit` is copied into every simulation directory (it loads the OSDI files and sets `sourcepath`, so `.lib cornerHBT.lib` resolves).
 - Smoke test npn: `XQ1 c b 0 0 npn13G2 Nx=1`, i.e. emitter and `bn` both at node 0. Base driven by an ideal 1 uA current source.
 - Smoke test nmos: source and bulk at node 0.
+
+## 2026-12-16 — Step 1: TeX source and netlists
+
+Commands:
+
+```
+cd paper/src
+curl -sSL -o 2512.15002.src https://arxiv.org/src/2512.15002     # HTTP 200, application/gzip, 551273 bytes
+sha256sum 2512.15002.src   # 450c5cf694de96785a9cac0a36ba8efb605a0c6241fbe08c070750487b3247ec
+mkdir -p unpacked && tar xzf 2512.15002.src -C unpacked
+grep -n -i "spice\|netlist\|verbatim\|lstlisting\|\\\\section\|\\\\subsection\|appendix" unpacked/main.tex
+sed -n 455,469p unpacked/main.tex > ../../sims/original/single_neuron_appA3.cir
+pdftoppm -png -r 150 / -r 700 unpacked/circuits/*.pdf ...   # to read the schematics (scratch only)
+```
+
+Result:
+
+- Tarball: `main.tex`, `refs.bib`, `00README.json`, `circuits/*.pdf` (5 schematics), `figures/*.pdf`.
+- **One** SPICE netlist: `main.tex` lines 455-469 (Appendix A.3), copied verbatim to `sims/original/single_neuron_appA3.cir`.
+  Provenance and designator table in `sims/original/README.md`.
+- The netlist has no component values ("omitted for brevity"), no `opamp` subcircuit, no analysis card, no `.end`.
+- The XOR circuit (Appendix C) exists only as a schematic PDF; its values are Table 1 (main.tex 513-532):
+  R_F = 1 kOhm, R_T = 1 Ohm, R_1 = 1 Ohm, R_2..R_8 = 10 kOhm, R_S = 40 Ohm, C = 10 uF, a_3 = 0, b_1 = 0, b_2..b_4 = -1 V.
+  Read from the schematic: V_CC = 5 V, I_EE = 25 mA, BJTs `2N5088`, R9/R10 per neuron = 3 Ohm/1 kOhm (neuron 1), 2 kOhm/1 kOhm (neurons 2-4).
+- No model card for `2N5088` in the tarball.
+
+Finding (flagged, see "Decision" below): **the netlist's resistor designators differ from Fig. 7 and the equations.**
+Six resistors are permuted (netlist R2=fig R10, R3=R9, R7=R8, R8=R2, R9=R3, R10=R7); R1, R4, R5, R6, C1 agree.
+Node-by-node comparison shows the **topology is identical**: every resistor connects the same two nets in both.
+
+Decision: TASK.md says to stop and ask if "the paper's netlist and the paper's equations disagree". I judged that a
+designator renumbering with identical connectivity is not a disagreement about the circuit, because both describe the same
+network and lead to the same Eq. (28). I continue, use the **figure/equation designators** everywhere in reports, and keep the
+netlist's own names only in `sims/original/` and `sims/ngspice/`. This is an assumption the owner should confirm.
+
+Assumptions:
+
+- Op-amp pin order (inverting, non-inverting, output), deduced from the netlist's own node names `u2-`, `u3+`, `u3-`.
+- `V§b_µ` is LTspice's encoding of a voltage source named `b_µ`.
