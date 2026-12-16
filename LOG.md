@@ -444,3 +444,22 @@ Deviations, stated:
 
 Also written: `sudelbuecher/notes/2026-12-16_impedance_window_study_proposal.md` (proposal only, not run; lists the fixed values and the
 six choices that need the owner).
+
+## 2026-12-16 — Record moved to orphan branch `sudel_buecher`
+
+Owner's decision: "Create sudel_buecher".
+
+Commands:
+
+```
+git worktree add --orphan -b sudel_buecher /home/user/dense-am-analog_sudelbuecher      # git 2.43.0
+cp -r sudelbuecher /home/user/dense-am-analog_sudelbuecher/   # + .gitignore (__pycache__/) + CLAUDE.md (rules, adapted from claude-cloud-config sudel_buecher@331a15f)
+# chat log rebuilt there from the transcript copy, header "Branches" line updated:
+python3 sudelbuecher/chatlog_tools/build_chatlog.py /var/tmp/transcripts/6b19055b-....jsonl sudelbuecher/chatlog/2026-12-16_dense_am_analog_verification.md <header>
+python3 sudelbuecher/chatlog_tools/verify_chatlog.py ...      # 5 user turns, 41 texts, missing 0; reasoning windows found 0
+git commit; git push -u origin sudel_buecher                   # 197b929
+git rm -r sudelbuecher                                          # on claude/optimistic-gates-l8ct5g
+```
+
+Also: `CLAUDE.md` (this branch) got a "Where the record lives" section pointing to `sudel_buecher`, as in claude-cloud-config's `CLAUDE.md`.
+This is an edit to the owner's standing-instructions file; revert it if unwanted.
