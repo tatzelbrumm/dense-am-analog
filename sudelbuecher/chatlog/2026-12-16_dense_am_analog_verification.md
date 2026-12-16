@@ -1,0 +1,356 @@
+<!--
+SPDX-FileCopyrightText: 2026 Christoph Maier
+SPDX-License-Identifier: Apache-2.0
+-->
+# dense-am-analog: simulation check of the analog DenseAM neuron (2026-12-16)
+
+- **Session:** Claude Code cloud session (https://claude.ai/code/session_01XU3KH6Z9LeVVoDxwkcPxzx), transcript
+  `6b19055b-dbd1-5554-ac3c-ea1e2add146b`. Model: not written here (the cloud harness forbids model identifiers in
+  pushed files other than the commit trailer).
+- **Branches:** `tatzelbrumm/dense-am-analog`, branch `claude/optimistic-gates-l8ct5g` (design data and this log, see
+  `sudelbuecher/README.md` for why the log is not on an orphan `sudel_buecher` branch yet).
+- **What is verbatim:** Christoph's messages (as **User**) and the assistant's visible replies, as written.
+  - Tool calls appear as `*[ ]*` summaries: action and observable result only (errors and refusals noted).
+  - Messages that did not come from Christoph are labeled: subagent reports, background-task notices, and the
+    repository's stop hook.
+  - The internal reasoning is not included.
+- **How it was made:** extracted by script (`build_chatlog.py`, in `sudelbuecher/chatlog_tools/`, copied unchanged from
+  `tatzelbrumm/claude-cloud-config` branch `sudel_buecher` at `331a15f`) from the session's raw transcript, along the
+  live path of `parentUuid`, and checked by script (`verify_chatlog.py`): every message and reply present verbatim, and
+  no 40-character window of the reasoning in the file.
+- **Times:** UTC. Christoph's clock (Europe/Berlin) is one hour ahead.
+
+## Turn 1 (2026-12-16 04:00 UTC)
+
+**User:**
+
+Read CLAUDE.md and TASK.md, then carry out TASK.md.
+
+*[Bash: Read task file and repo state.  
+Bash: Read launch packet and chat start.  
+Bash: Step 0 environment checks.  
+Result: error (Exit code 1).  
+Bash: Inspect spiceinit, models, python libs.  
+Bash: Inspect HBT and MOS model libraries.  
+Bash: Read npn13G2 subckt header and MOS lib sections.]*
+
+**Assistant:**
+
+Step 0: environment checks look good; now writing the smoke-test netlists.
+
+*[Bash: Write and run smoke test netlists.]*
+
+**Assistant:**
+
+Smoke tests match the reference values exactly. Logging and committing step 0.
+
+*[Bash: Write LOG.md step 0, commit, push.]*
+
+**Assistant:**
+
+Step 1: downloading the TeX source.
+
+*[Bash: Download arXiv TeX source tarball.  
+Bash: List and unpack tarball.  
+Bash: Search main.tex for netlists and sections.  
+Bash: Read circuit design and appendices A-D.]*
+
+**Assistant:**
+
+Found the netlist (main.tex lines 454–470). Note: its designators differ from the equations; checking the figure before deciding whether that's a real disagreement.
+
+*[Bash: Render circuit PDFs to PNG and extract text.  
+Read `/tmp/claude-0/s/647385392488/scratchpad/fig/hidden_neuron_with_bias_labeled-1.png`.  
+Read `/tmp/claude-0/s/647385392488/scratchpad/fig/softmax_hidden-1.png`.  
+Bash: Render XOR schematic at high resolution in quadrants.  
+Bash: Render XOR schematic at 700 dpi in six tiles.  
+Read `/tmp/claude-0/s/647385392488/scratchpad/fig/x_00.png`.  
+Read `/tmp/claude-0/s/647385392488/scratchpad/fig/x_10.png`.  
+Read `/tmp/claude-0/s/647385392488/scratchpad/fig/x_11.png`.  
+Read `/tmp/claude-0/s/647385392488/scratchpad/fig/x_01.png`.]*
+
+**Assistant:**
+
+Paper's neuron figure matches the equations; the netlist uses the same topology with permuted designators. Now looking for a 2N5088 model (the paper's BJT).
+
+*[Bash: Search installed tools for a 2N5088 model.  
+Bash: Try fetching Qucs transistor library for 2N5088.]*
+
+**Assistant:**
+
+No 2N5088 model in the image; found the Fairchild Gummel-Poon card in the Qucs library on GitHub (will log provenance). Now writing step 1 files.
+
+*[Bash: Extract verbatim netlist, check for other netlists.  
+Bash: Write provenance README and commit sources.  
+Bash: Append step 1 log entry, commit, push.]*
+
+**Assistant:**
+
+Step 2: running the original netlist as-is in ngspice.
+
+*[Bash: Run original netlist unchanged in ngspice.]*
+
+**Assistant:**
+
+ngspice took line 1 (`R1 f_µ m_µ`) as the title line and has no `opamp` subcircuit. Making the minimal changes in `sims/ngspice/`.
+
+*[Bash: Run minimally changed netlist in ngspice.]*
+
+**Assistant:**
+
+Runs. OP matches hand analysis (h = −b/(R9/R10 − 1) = 1 V), and the open neuron (no crossbar) diverges as 1 − e^{t/τ}, as predicted. Logging step 2.
+
+*[Bash: Log step 2, commit, push.  
+Bash: Write shared Python helper module.  
+Bash: Write neuron netlist builder module.  
+Bash: Write and run step 3 (C1/C2) simulation.  
+Read `/home/user/dense-am-analog/report/fig/step3_c1_c2.png`.]*
+
+**Assistant:**
+
+C1/C2 residuals are at the solver/print floor (~1e-8). Logging step 3.
+
+*[Bash: Log step 3, commit, push.]*
+
+**Assistant:**
+
+Step 4: sweeping R9/R10 around R1·Σξ.
+
+*[Bash: Write and run step 4 R9/R10 sweep.  
+Read `/home/user/dense-am-analog/report/fig/step4_c3_sweep.png`.  
+Bash: Log step 4, commit, push.]*
+
+**Assistant:**
+
+Step 5: C4 — time-constant fit and settled value, with several variants (τ values, tanh, and R1 = 2 Ω to expose the R1 normalization of ξ).
+
+*[Bash: Write and run step 5 C4 time constant fits.  
+Read `/home/user/dense-am-analog/report/fig/step5_c4.png`.  
+Bash: Log step 5, commit, push.]*
+
+**Assistant:**
+
+Step 6: BJT softmax block. First inspecting the npn13G2 VBIC card (resistances, knee currents, Early voltage).
+
+*[Bash: Read npn13G2 subckt body and model card.  
+Bash: Test instance parameter override of Nx and selft.  
+Bash: Retest override with separate vectors.  
+Bash: Print thermal node voltages of HBTs.  
+Bash: Compare temperature vs self-heating effect.]*
+
+**Assistant:**
+
+Self-heating: thermal node rises 8 K but DC current changes only 7e-5 (ambient +8 K changes it by +16 %). I'll note that as a simulator/model observation. Now writing the step-6 softmax script.
+
+*[Bash: Write 2N5088 model file and step 6 script; run it.  
+Read `/home/user/dense-am-analog/report/fig/step6_c5_softmax.png`.  
+Read `/home/user/dense-am-analog/report/fig/step6_c5_iee_sweep.png`.]*
+
+**Assistant:**
+
+Plots fine (the spike at the sweep edge is a `np.gradient` end-point artifact; I'll trim it). Now the attribution runs with modified local copies of both model cards.
+
+*[Bash: Run model-mechanism attribution sweeps.  
+Result: error (Exit code 1).  
+Bash: Fix encoding and rerun attribution.  
+Bash: Check self-heating role in ideal HBT variant.  
+Bash: Add no-self-heating variants and rerun step 6.  
+Read `/home/user/dense-am-analog/report/fig/step6_c5_attribution.png`.  
+Bash: Log step 6, commit, push.  
+Bash: Change activation placeholder, rerun steps 3-5, diff results.  
+Result: error (Exit code 1).  
+Bash: Show step 5 summary differences.]*
+
+**Assistant:**
+
+Only the label changed; numbers identical. Writing the step-7 network.
+
+*[Bash: Write and run step 7 network simulation.  
+Read `/home/user/dense-am-analog/report/fig/step7_c6.png`.  
+Bash: Log step 7, commit, push.]*
+
+**Assistant:**
+
+Steps 0–7 done. Step 8 (optional) next: reading the paper's speed appendix to pick τ and values consistent with its estimate.
+
+*[Bash: Read hardware speed analysis appendix.  
+Bash: Write and run step 8 GBW settling study.]*
+
+**Assistant:**
+
+Unexpected: even as τ → 0, 1 % settling bottoms out at ≈ 6.5/GBW (650 ns at 10 MHz). Inspecting the waveform to identify the slow mode before reporting.
+
+*[Bash: Analyze step 8 tail time constant.  
+Bash: Add analytic dominant-pole check and rerun step 8.]*
+
+**Assistant:**
+
+Model and simulation agree to 0.1 % on the slow time constant. Checking the plot, then logging step 8.
+
+*[Read `/home/user/dense-am-analog/report/fig/step8_gbw.png`.  
+Bash: Log step 8, commit, push.]*
+
+**Assistant:**
+
+Steps 0–8 done. Writing `scripts/run_all.sh` and `report/REPORT.md` now, so the deliverables exist before the optional step 9.
+
+*[Bash: Write run_all.sh, render paper figures, rerun everything.]*
+
+**Assistant:**
+
+Full rerun takes 19 s and reproduces every tracked output byte for byte. Writing the report.
+
+*[Write `/home/user/dense-am-analog/report/REPORT.md`.  
+Edit `/home/user/dense-am-analog/report/REPORT.md`.  
+Bash: Log report step, commit, push.  
+Bash: Characterize SG13G2 LV MOS devices for sizing.  
+Result: error (Exit code 1).  
+Bash: Fix wrdata expression and rerun characterization.  
+Bash: Write CMOS op-amp and characterization script, run it.]*
+
+**Assistant:**
+
+Op-amp is not biased as intended (total supply current 23.5 µA instead of ~200 µA, gain 16 dB). Debugging the operating point.
+
+*[Bash: Dump op-amp operating point details.  
+Bash: Measure current density vs finger width.  
+Bash: Use 2 um fingers in op-amp and recharacterize.  
+Bash: Fix PM evaluation, lengthen first stage, recharacterize.  
+Bash: Add input common-mode range sweep.]*
+
+**Assistant:**
+
+Input range is −0.23…+0.74 V relative to V_REF (gain-0.95 criterion). Now the neuron comparison.
+
+*[Bash: Write and run step 9 neuron comparison.  
+Read `/home/user/dense-am-analog/report/fig/step9_neuron.png`.  
+Read `/home/user/dense-am-analog/report/fig/step9_opamp.png`.]*
+
+**Assistant:**
+
+Done with step 9 simulations. Updating `run_all.sh`, logging, and adding the step-9 section to the report.
+
+*[Bash: Log step 9, update report and run_all, full rerun.  
+Bash: Ignore pycache and check staged changes.]*
+
+**Assistant:**
+
+The full rerun (53 s) changed no tracked file from steps 0–8. Committing step 9; the three `__pycache__` files committed earlier are removed in this commit and ignored from now on.
+
+*[Bash: Commit and push step 9.  
+WrapUp call.]*
+
+**Assistant:**
+
+I've done every step of TASK.md, including optional steps 8 and 9. Each step is committed and pushed to `claude/optimistic-gates-l8ct5g`. The report is `report/REPORT.md` and the log is `LOG.md`. `scripts/run_all.sh` reruns everything in about 1 minute; a full rerun reproduced every committed result exactly.
+
+**Verdicts**
+- **C1, C2: confirmed.** m = f − R1·J and J = Σξ(g − f) match to the output-file precision (residual 1e-8 V and 1e-8 A).
+- **C3: confirmed, but read R9/R10 as R1·Σξ.** If R9/R10 is off by ε, the fixed point is off by about S·ε (S = R1·Σξ). The loop goes unstable once S·ε ≥ 1.
+- **C4: confirmed.** τ equals R2·C1 to 2e-5, and the settled value is within 42 µV. The weight the neuron actually applies is R1/R_μi, not 1/R_μi. The paper's equation only works numerically because its Table 1 sets R1 = 1 Ω; with R1 = 2 Ω the fixed point moves from 1.0 V to 1.8 V.
+- **C5: holds only at low current.**
+  - **2N5088 at the paper's 25 mA:** the fitted β is 0.854/V_T, almost entirely from high injection (the model's knee current IKF is 14.9 mA).
+  - **npn13G2 at 10 µA:** β is 0.976/V_T. The losses are the ideality factor NF = 1.018 (1.8 %) and the reverse Early effect (0.5 %).
+  - **npn13G2 above ~30 µA:** emitter/base resistance dominates.
+  - **Temperature:** β follows 1/V_T from −20 to 85 °C.
+- **C6: confirmed.** Weight matrices recovered separately from the hidden and visible neurons' currents agree to 7e-10 S. The network matches an independent ODE integration, and the energy decreases monotonically.
+- **Step 8 (single-pole op-amps):** the paper's speed bound is optimistic. U2's self-term path and U1's crossbar path have different bandwidths, so the cancellation fails near GBW. That leaves a slow pole: 1 % settling takes at least 6.5/GBW, i.e. 647 ns at 10 MHz and 65 ns at 100 MHz. A closed-form characteristic equation I derived matches all 48 runs to 0.15 %.
+- **Step 9 (SG13G2 op-amp):** a two-stage Miller op-amp (46 dB gain, 37 MHz GBW) in one neuron settles within 5 % of the single-pole model's prediction.
+
+**Things you should know**
+- **The paper's netlist doesn't run as printed.** SPICE reads its first component line as the title, and there are no values, op-amp model or analysis.
+- **The paper doesn't publish its 2N5088 model.** I used the Fairchild Gummel-Poon card from the Qucs library.
+- **Wide single-finger PMOS devices are badly off in this PDK version.** Current density drops 35 % at 20 µm and 96 % at 40 µm per finger. I built every op-amp device from 2 µm fingers.
+- **The npn13G2 self-heating switch barely affects DC current** (7e-5 relative change for an 8 K rise). I noted this but didn't investigate it.
+
+**Decision for you:** TASK.md says to stop if the paper's netlist and equations disagree. Six resistor designators in the netlist are permuted relative to Fig. 7 and the equations, but the wiring is identical node for node. I treated that as a renumbering rather than a disagreement and carried on; the mapping is in `sims/original/README.md`.
+
+Was it right to treat the permuted designators as a harmless renumbering and continue?
+
+## Turn 2 (2026-12-16 04:28 UTC)
+
+**User:**
+
+Renumbering is fine
+
+*[Bash: Record confirmation in report and log, commit, push.  
+WrapUp call.]*
+
+**Assistant:**
+
+I recorded your OK on the netlist designators, so the open question from my last message is closed:
+- **`report/REPORT.md`:** finding 1 now says you confirmed the renumbering on 2026-12-16, instead of "Please confirm".
+- **`LOG.md`:** a new entry records your decision and that my assumption from step 1 stands.
+
+It's committed and pushed as `f064ebb` on `claude/optimistic-gates-l8ct5g`. Nothing in TASK.md is left to do.
+
+## Turn 3 (2026-12-16 04:29 UTC)
+
+**User:**
+
+It is to be expected that by going from discrete breadboard circuits to custom CMOS, the currents should reduce drastically and the resistances increase considerably.
+
+**Assistant:**
+
+I agree. The simulations already show this, and also where scaling the impedance up stops being free.
+
+**What scales away**
+- **The ideal dynamics only depend on resistor ratios.** The weight is R1/R_μi. The other conditions are R9/R10 = R1·Σ(1/R_μi), R3 = … = R8, and τ = R2·C1. So multiplying every resistor by κ and dividing C1 by κ leaves the ideal dynamics unchanged.
+- **Step 9 already did this with κ = 10⁴.** R1 went from 1 Ω to 10 kΩ and the crossbar resistors from about 1 Ω to 25–50 kΩ. The crossbar current fell from about 1.5 A (step 3) to about 10 µA. With ideal op-amps the neuron still settled in 4.63 τ with −0.001 % final error.
+- **The softmax block improves at low current.** With the 2N5088, β·V_T goes from 0.854 at 25 mA to 0.997 at 100 µA. The npn13G2 is close to ideal at 10 µA or less. The paper's breadboard operating point is the main reason C5 fails there.
+- **The op-amp gets easier.** In step 9 the 6.7 kΩ load limited the second stage to a gain of about 8–10, and the total to 46 dB. Higher load resistance gives more open-loop gain at the same bias current.
+
+**What does not scale away**
+- **Crossbar line capacitance limits how high the resistances can go.** The line is U1's inverting input. Its capacitance together with R1‖R_x (R_x = all crossbar resistors on that line in parallel) puts a pole in U1's feedback factor. That pole has to stay well above GBW (estimates, not simulated):
+  - R1‖R_x = 5 kΩ with 200 fF gives about 160 MHz, which is fine.
+  - At 1 MΩ it drops to about 1.6 MHz, below GBW, and U1 loses phase margin.
+  - The paper names line capacitance as a limitation but doesn't analyse it, and my simulations don't model it either.
+- **Noise rises because C1 shrinks.** At fixed τ, C1 = τ/R2, and the kT/C noise on the state node is set by C1 alone.
+  - τ = 43 ns with R2 = 20 kΩ gives C1 = 2.15 pF and about 44 µV rms.
+  - R2 = 1 MΩ gives C1 = 43 fF and about 310 µV rms. That is about 0.1 % of a 0.3 V swing.
+- **The self-term cancellation depends on matching different kinds of device.** R9/R10 has to track R1·Σ(1/R_μi), and the crossbar resistors are typically a different device (RRAM, etc.) from R1, R9 and R10. A ratio error ε gives a fixed-point error of about S·ε (step 4). That calls for trimming or calibration, not just layout matching.
+- **The GBW-related speed limit doesn't change with impedance.** Step 8 found a 1 % settling floor of about 6.5/GBW at S = 1. Raising the impedance only helps speed to the extent that it buys more GBW for the same power.
+
+A useful next step would be to pick an on-chip impedance level and add SG13G2 poly resistors with their mismatch, parasitic line capacitance and kT/C noise, then find the impedance window that still holds 1 % accuracy at a given GBW.
+
+Should I run that impedance-window study?
+
+## Turn 4 (2026-12-16 04:34 UTC)
+
+**User:**
+
+before you run out of context, keep chatlogs and logs up to date. There should be plenty of precedent for the drill (or skill). If you don't find it, ask me.
+
+Run —implicit assumption. Don't!— "that impedance-window study"?
+
+Right now, I have lots of tokens to burn. Would some serious redesign of the circuit warrant Fable?
+
+*[Bash: Search chat file for chat-log rule; list Claude dirs.]*
+
+**Assistant:**
+
+Raw transcripts exist in this session (`~/.claude/projects/…`). Looking for the chat-log rule and any existing script/skill.
+
+*[Bash: List transcripts, fetch claude-cloud-config README, find chat-log rule.  
+Bash: Inspect synced skills and claude-cloud-config file tree.  
+Bash: List claude-cloud-config repository files.]*
+
+**Assistant:**
+
+Attaching `tatzelbrumm/claude-cloud-config` read-only so I can find the chat-log rule and its script.
+
+*[mcp__claude-code-remote__add_repo call.  
+Bash: Clone claude-cloud-config read-only and list files.  
+Bash: Read CLAUDE.md and search all branches for chat-log rule.]*
+
+**Assistant:**
+
+Found the precedent: the `sudel_buecher` branch of claude-cloud-config has `chatlog_tools/` (`build_chatlog.py`, `verify_chatlog.py`, `session_chatlog.sh`) and rules in its `CLAUDE.md`. Reading them.
+
+*[Bash: Read sudel_buecher rules and chatlog tool wrapper.  
+Bash: Copy chatlog tools unchanged and read builder usage.  
+Bash: Build and verify the verbatim chat log from the transcript.]*
+
+---
+
+*[End of the export: the last record on the live path is 967fbe47-a82a-47cc-ad11-a2414ac635d3 (2026-12-16 04:35 UTC). Later turns are not included.]*

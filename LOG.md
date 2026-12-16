@@ -414,3 +414,33 @@ tau = k / (2 pi * 37.0 MHz), k = 1, 3, 10, 30. Op-amp models: `cmos`, `sp` (step
 
 The owner confirmed that the permuted resistor designators of the App. A.3 netlist (identical connectivity to Fig. 7) are a
 renumbering, not a netlist/equation disagreement. The step-1 assumption stands; `report/REPORT.md` finding 1 updated accordingly.
+
+## 2026-12-16 — Chat log and record directory
+
+Request (owner): keep chat logs and logs up to date, following the existing drill.
+
+Precedent found: `tatzelbrumm/claude-cloud-config` (public; cloned read-only to `/home/user/tatzelbrumm/claude-cloud-config`),
+branch `sudel_buecher` at `331a15f`: `CLAUDE.md` (chat-log rule) and `sudelbuecher/chatlog_tools/`.
+
+Commands:
+
+```
+git -C /home/user/tatzelbrumm/claude-cloud-config show origin/sudel_buecher:sudelbuecher/chatlog_tools/<f> > sudelbuecher/chatlog_tools/<f>   # 4 files, unchanged
+cp ~/.claude/projects/-home-user-dense-am-analog/6b19055b-dbd1-5554-ac3c-ea1e2add146b.jsonl /var/tmp/transcripts/
+python3 sudelbuecher/chatlog_tools/build_chatlog.py /var/tmp/transcripts/6b19055b-....jsonl sudelbuecher/chatlog/2026-12-16_dense_am_analog_verification.md <header>
+python3 sudelbuecher/chatlog_tools/verify_chatlog.py /var/tmp/transcripts/6b19055b-....jsonl sudelbuecher/chatlog/2026-12-16_dense_am_analog_verification.md
+```
+
+Result: 680 records, live path 395, 4 user turns, 35 texts, **missing 0**; 87 thinking blocks, 2721 40-char windows checked,
+**found in the log 0**. No e-mail address in the log. The raw transcript is not committed (it contains the reasoning).
+
+Deviations, stated:
+
+- The record is in `sudelbuecher/` on this branch, not on an orphan `sudel_buecher` branch: this session may push only to
+  `claude/optimistic-gates-l8ct5g`. Waiting for the owner's decision.
+- File name `2026-12-16_dense_am_analog_verification.md` and header carry no model name: the cloud harness forbids model
+  identifiers in pushed files (other than the commit trailer). The scheme's name pattern is `<date>_<model>_<topic>.md`.
+- `session_chatlog.sh` not used (hard-coded Chipalooza "Branches" line); the two Python tools are called directly.
+
+Also written: `sudelbuecher/notes/2026-12-16_impedance_window_study_proposal.md` (proposal only, not run; lists the fixed values and the
+six choices that need the owner).
