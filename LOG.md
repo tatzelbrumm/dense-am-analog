@@ -537,3 +537,12 @@ python3 step10_impedance.py plot_cf        # -> sims/out/step10_summary_cf.txt, 
 Step 10b results (9 min 10 s wall clock): 189 transients; rppd and rhigh at 1 % / 5 % stable 1 kOhm..1 MOhm (exception rhigh 1 %,
 500 fF, 100..300 kOhm); all 0.1 % cases except rsil/rppd 1..3 kOhm and rsil above 10 kOhm still oscillate (body capacitance 1..35 pF per
 resistor). Fixed CF slows high R0: rppd 1 % ts1% 329 ns (10k) -> 5.4 us (1M). Window and numbers: sims/out/step10_summary_cf.txt, REPORT.md "Step 10b".
+
+## 2026-12-16 — Owner's decision: no continuity-breaking offset cancellation
+
+Owner: "don't implement an offset compensation that would break continuity for now" (no auto-zero phase, no chopping).
+A question card (scheme / gain) was closed before it was answered; the card had "Ideal bound first" selected, superseded by the
+message above, so it was not run. Nothing simulated in this step.
+Written instead: `sudel_buecher:sudelbuecher/notes/2026-12-16_recall_level_evaluation_proposal.md`, a proposal to judge the
+step 10 non-idealities by recall correctness (softmax shift invariance, gain error = beta rescaling, offsets = per-neuron
+biases, beta sigma ~ 0.26 logit units) instead of fixed-point accuracy. Not run; three choices for the owner listed there.
