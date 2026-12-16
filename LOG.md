@@ -219,3 +219,70 @@ Result (`sims/out/step5_summary.txt`, `report/fig/step5_c4.png`):
 - D: the weight the neuron applies is **R1 / R_mu_i** (dimensionless), not 1/R_mu_i in siemens. The paper's Eq. (31) holds
   numerically only because Table 1 sets R1 = 1 Ohm. Equivalently: xi in Eq. (31) is in units of 1/R1.
 - Only R3 = R4 = ... = R8 is needed; R1 and R2 are free (R1 sets the weight scale, R2 C1 sets tau).
+
+## 2026-12-16 — Step 6: C5, shared-emitter softmax block
+
+Commands:
+
+```
+cd scripts && python3 step6_c5.py     # netlists sims/step6/, summary sims/out/step6_summary.txt
+cd scripts && python3 step6_attr.py   # model variants sims/models/*_variants.*, netlists sims/step6attr/, sims/out/step6_attribution.txt
+```
+
+Model provenance:
+
+- a. Paper's transistor: `2N5088` (App. C text and XOR schematic). The paper publishes no model card. Used the Fairchild
+  Gummel-Poon card from the Qucs-S library (`library/Transistors.lib` line 422, https://raw.githubusercontent.com/ra3xdh/qucs_s/master/library/Transistors.lib,
+  identical in Qucs/qucs master and develop), converted value for value to `sims/models/2N5088.mod` (conversion notes in its header).
+  Key values: IS = 5.911 fA, NF = 1, BF = 1122, IKF = 14.92 mA, VAF = 62.37 V, RB = 10 Ohm, RE = 0, RC = 1.61 Ohm.
+- b. `npn13G2` Nx=1 from `.lib cornerHBT.lib hbt_typ`, `bn` tied to 0 V (the lowest supply). VBIC card values for Nx=1:
+  NF = 1.018, IKF = 2.25 mA, RE = 28.5 Ohm, RBX+RBI = 108 Ohm, RCX+RCI = 103.6 Ohm, VEF = 189 V, VER = 5.3 V, self-heating on (Rth = 11.3 kK/W).
+- Checked: instance parameters override the subcircuit's internal `.param` (Nx=2 doubles I_C; `selft=0` sets the thermal node to 0).
+
+Block (paper Fig. 8): 4 npn, common emitter node, ideal tail current I_EE to 0 V, R_C from V_CC to each collector, bases driven
+by ideal sources V_B0 + h_mu. I_C measured by a 0 V source between V_CC and each R_C. h = [h1, +20 mV, 0, -20 mV], h1 swept
+-150..+150 mV in 1 mV steps. beta_fit = least-squares slope of ln(I_C1/I_C3) vs (h1 - h3) over the whole sweep. V_T = kT/q with T = t + 273.15 K.
+
+| Config | V_CC | R_C | I_EE | V_B0 | Why |
+|---|---|---|---|---|---|
+| 2N5088_paper | 5 V | 40 Ohm | 25 mA | 0 V | paper's XOR values (I_EE*R_S = 1 V) |
+| 2N5088_100u | 5 V | 10 kOhm | 100 uA | 0 V | same 1 V swing, low current |
+| npn13G2 | 1.5 V | 30 kOhm | 10 uA | 0.9 V | see tail-current choice below |
+
+Tail-current choice for npn13G2 (10 uA): (1) well below IKF = 2.25 mA (high injection); (2) I_EE*RE = 0.29 mV = 1.1 % of V_T,
+so emitter-resistance compression is small; (3) self-heating P ~ 10 uA * 1.2 V = 12 uW -> about 0.14 K; (4) far above the leakage/gmin
+floor (below ~100 nA the low-current tail bends). Swing I_EE*R_C = 0.3 V (not the paper's 1 V) so that with V_CC = 1.5 V the
+collectors stay >= 1.2 V > max base 1.05 V (no saturation) and V_CE <= ~1.3 V < vce_max = 1.6 V of the model card.
+
+Result at 27 degC (`sims/out/step6_summary.txt`, `report/fig/step6_c5_softmax.png`):
+
+| Config | 1/V_T [1/V] | beta_fit [1/V] | beta_fit*V_T | max abs(I_C/I_EE - softmax(h/V_T)) | sum I_C / I_EE |
+|---|---|---|---|---|---|
+| 2N5088_paper | 38.66 | 33.03 | 0.854 | 0.109 | 0.9974..0.9983 |
+| 2N5088_100u | 38.66 | 38.53 | 0.997 | 0.0045 | 0.9974..0.9979 |
+| npn13G2 | 38.66 | 37.72 | 0.976 | 0.0111 | 0.9987 |
+
+Temperature (-20 / 27 / 85 degC; V_T = 21.815 / 25.865 / 30.863 mV):
+
+| Config | beta_fit [1/V] | beta_fit*V_T |
+|---|---|---|
+| 2N5088_paper | 39.88 / 33.03 / 27.19 | 0.870 / 0.854 / 0.839 |
+| 2N5088_100u | 45.71 / 38.53 / 32.28 | 0.997 / 0.997 / 0.996 |
+| npn13G2 | 45.08 / 37.72 / 31.30 | 0.983 / 0.976 / 0.966 |
+
+Attribution (`sims/out/step6_attribution.txt`, `report/fig/step6_c5_attribution.png`; mechanisms switched off in local model copies):
+
+- 2N5088 at 25 mA: **high injection** (IKF = 14.9 mA) dominates: beta_fit*V_T = 0.88 at 18.7 mA, 0.996 with IKF off.
+  RB/RC: < 0.01 effect. Early (VAF = 62 V, V_CE varies by I_C*R_C): 0.3 % at low current (0.9969 -> 0.9994 with VAF off).
+- npn13G2 at low current (<= 10 uA): NF = 1.018 costs 1.8 % (0.9767 -> 0.994 with NF = 1), Early (mostly VER = 5.3 V,
+  base-charge modulation by V_BE) costs 0.5 %. With all four off: 0.9998.
+- npn13G2 above ~30 uA: **emitter/base/collector resistance** dominates (with R off: 0.98 up to 1.9 mA), high injection second
+  (0.81 with IKF off vs 0.75 nominal at 1.87 mA). Self-heating partly cancels the compression (hotter, higher-current device gets steeper):
+  nominal 0.745 with, 0.675 without self-heating at 1.87 mA; negligible at 10 uA (0.9751 vs 0.9741 at 13.7 uA).
+- Base current: sum I_C / I_EE = 0.9987 (npn13G2, 10 uA), 0.997 (2N5088). This is a common scale error on all outputs, not a shape error.
+- Collectors held at a fixed voltage (no V_CE modulation): 2N5088_100u error 4.5e-3 -> 2.8e-3; npn13G2 1.11e-2 -> 1.09e-2.
+
+Observation (simulator/model): at a fixed V_BE = 0.85 V and V_CE = 1.2 V, `selft=1` raises the thermal node by 8.1 K but changes I_C by only
+7e-5 relative, whereas raising the ambient by 8 K raises I_C by 16 %. I did not investigate further; it does not affect the chosen 10 uA point.
+
+Assumptions: 2N5088 model card as above; ideal base drive (the paper buffers h_mu with op-amps); collector resistors ideal (no TC).

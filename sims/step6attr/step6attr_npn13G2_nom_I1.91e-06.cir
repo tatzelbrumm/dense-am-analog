@@ -1,0 +1,27 @@
+* step6attr_npn13G2_nom_I1.91e-06
+.lib cornerHBT.lib hbt_typ
+.include /home/user/dense-am-analog/sims/models/npn13G2_variants.lib
+.temp 27
+VCC vcc 0 1.5
+IEE ve 0 1.91222e-06
+Vb1 b1 0 0.9
+VmC1 vcc r1 0
+RC1 r1 c1 156886
+XQ1 c1 b1 ve 0 npn13G2 Nx=1
+Vb2 b2 0 0.92
+VmC2 vcc r2 0
+RC2 r2 c2 156886
+XQ2 c2 b2 ve 0 npn13G2 Nx=1
+Vb3 b3 0 0.9
+VmC3 vcc r3 0
+RC3 r3 c3 156886
+XQ3 c3 b3 ve 0 npn13G2 Nx=1
+Vb4 b4 0 0.88
+VmC4 vcc r4 0
+RC4 r4 c4 156886
+XQ4 c4 b4 ve 0 npn13G2 Nx=1
+.control
+dc Vb1 0.75 1.05 1m
+wrdata /home/user/dense-am-analog/sims/out/step6attr_npn13G2_nom_I1.91e-06.txt i(VmC1) i(VmC2) i(VmC3) i(VmC4)
+.endc
+.end

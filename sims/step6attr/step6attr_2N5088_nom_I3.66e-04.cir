@@ -1,0 +1,26 @@
+* step6attr_2N5088_nom_I3.66e-04
+.include /home/user/dense-am-analog/sims/models/2N5088_variants.mod
+.temp 27
+VCC vcc 0 5.0
+IEE ve 0 0.000365658
+Vb1 b1 0 0
+VmC1 vcc r1 0
+RC1 r1 c1 2734.8
+Q1 c1 b1 ve Q2N5088_nom
+Vb2 b2 0 0.02
+VmC2 vcc r2 0
+RC2 r2 c2 2734.8
+Q2 c2 b2 ve Q2N5088_nom
+Vb3 b3 0 0
+VmC3 vcc r3 0
+RC3 r3 c3 2734.8
+Q3 c3 b3 ve Q2N5088_nom
+Vb4 b4 0 -0.02
+VmC4 vcc r4 0
+RC4 r4 c4 2734.8
+Q4 c4 b4 ve Q2N5088_nom
+.control
+dc Vb1 -0.15 0.15 1m
+wrdata /home/user/dense-am-analog/sims/out/step6attr_2N5088_nom_I3.66e-04.txt i(VmC1) i(VmC2) i(VmC3) i(VmC4)
+.endc
+.end
